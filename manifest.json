@@ -5,7 +5,7 @@
 	"minAppVersion": "1.0.0",
 	"description": "Markdown-backed Kanban boards for Obsidian. A fork of mgmeyers/obsidian-kanban.",
 	"author": "stephenyu (fork of work by mgmeyers)",
-	"authorUrl": "https://github.com/stephenyu/Obsidian-Kanbansky",
+	"authorUrl": "https://github.com/stephenyu/Obsidian-Kanbanksy",
 	"helpUrl": "https://publish.obsidian.md/kanban/Obsidian+Kanban+Plugin",
 	"isDesktopOnly": false
 }
