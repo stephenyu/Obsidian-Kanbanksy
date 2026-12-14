@@ -19,9 +19,11 @@ Fill in **Test** with the `it()` name and set **Status**: `todo`, `pass`, `known
   - `board.ts`: `openBoard`, `command`, `expectCards`, `lane`, `card`, and the `board`/`list`/`archive`
     builders that write the saved format
   - `ui.ts`: card and list menus, `addCard`, `editCard`, `type`, `pickDate`, `pickTime`, `setBoardSetting`
-  - `dnd.ts`: `dragCard`, `dragList` (WebDriver pointer actions; the plugin's drag is its own)
+  - `dnd.ts`: `dragCard`, `dragList` (WebDriver pointer actions; the plugin's drag is its own). `lane`, `card` and `dragCard` only look
+    in the active tab: the two-board rows need versions that take a tab
   - `plugins.ts`: `enableCorePlugin`, `enablePlugin` (undone by the next reset)
-  - `knownFailure.ts`: `knownFailure('T13', 'name', async (bug) => { setup; await bug(() => assertion) })`
+  - `knownFailure.ts`: `knownFailure('T13', 'name', async (bug) => { ... })`. Do the action and `waitForChange` outside
+    `bug()`; assert only the symptom inside, so that an action that does nothing still fails
   - `area.ts`: `useVault`, `screenshot` (start the name with the area)
 - Assert the exact file with `expectFile`, plus the DOM where the DOM is the feature.
 - Stub `navigator.clipboard.writeText` and `window.open`; never touch the real clipboard or browser.

@@ -24,6 +24,7 @@ import {
   listVaultFiles,
   readVaultFile,
   resetVault,
+  waitForChange,
   writeVaultFile,
 } from '../../helpers/vault';
 
@@ -207,6 +208,7 @@ describe('primitives', function () {
   it('accepts a known failure only for a failed assertion', async function () {
     await expectKnownFailure((bug) => bug(() => assert.equal(1, 2)));
     await expectKnownFailure((bug) => bug(() => expect(1).toBe(2)));
+    await expectKnownFailure((bug) => bug(() => expect(browser.$('.nope')).toExist({ wait: 100 })));
     await assert.rejects(
       expectKnownFailure((bug) => bug(() => assert.equal(1, 1))),
       /now passes/
@@ -241,9 +243,12 @@ describe('primitives', function () {
     const before = await fixture('primitives', note);
     await openBoard(note);
     await addCard(0, 'Fix the latch');
+    // Outside bug(): if nothing is saved at all, that is a real failure
+    const after = await waitForChange(note, before);
+    assert.ok(after.includes('- [ ] Water the plants\n- [ ] Fix the latch\n'), after);
     await bug(() =>
-      expectFile(
-        note,
+      assert.equal(
+        after,
         before.replace('- [ ] Water the plants', '- [ ] Water the plants\n- [ ] Fix the latch')
       )
     );

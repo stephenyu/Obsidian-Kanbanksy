@@ -31,8 +31,14 @@ export async function expectKnownFailure(body: (bug: Bug) => Promise<void>) {
 
 /**
  * A test for a bug that is not fixed here. `task` is the id in docs/ROADMAP.md,
- * or 'no task'. To expect an error that the plugin throws, assert on it inside
- * bug(), for example `assert.deepEqual(await pageErrors(), [])`.
+ * or 'no task'. Do the action and wait for its result outside bug(), and assert
+ * only the symptom inside, so that an action that does nothing still fails:
+ *
+ *   await addCard(0, 'x');
+ *   const after = await waitForChange(path, before);
+ *   await bug(() => assert.equal(after, wanted));
+ *
+ * Not expectFile() inside bug(): it fails the same way when nothing was saved.
  */
 export function knownFailure(task: string, name: string, body: (bug: Bug) => Promise<void>) {
   it(`${task}: ${name} [known failure]`, async function () {
