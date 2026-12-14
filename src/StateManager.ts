@@ -59,7 +59,8 @@ export class StateManager {
     // This helps delay blocking the UI until the the loading indicator is displayed
     await new Promise((res) => activeWindow.setTimeout(res, 10));
 
-    if (shouldParseData) {
+    // No state means an earlier parse hasn't finished, so there's nothing to reuse
+    if (shouldParseData || !this.state) {
       await this.newBoard(view, data);
     } else {
       await view.prerender(this.state);

@@ -200,6 +200,8 @@ export default class KanbanPlugin extends Plugin {
       const reg = this.windowRegistry.get(win);
 
       reg?.viewStateReceivers.push(setState);
+      // Views added between the first render and this effect would be missed
+      setState(this.getKanbanViews(win));
 
       return () => {
         reg?.viewStateReceivers.remove(setState);
@@ -211,9 +213,8 @@ export default class KanbanPlugin extends Plugin {
 
   addView(view: KanbanView, data: string, shouldParseData: boolean) {
     const win = view.getWindow();
+    this.mount(win); // no-op if already mounted
     const reg = this.windowRegistry.get(win);
-
-    if (!reg) return;
     if (!reg.viewMap.has(view.id)) {
       reg.viewMap.set(view.id, view);
     }

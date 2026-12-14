@@ -90,8 +90,17 @@ export class KanbanView extends TextFileView implements HoverParent {
     });
 
     if (this.previewQueue.isRunning) {
-      await new Promise((res) => {
-        this.emitter.once('queueEmpty', res);
+      // Pre-rendering is only an optimization. A card that never finishes
+      // rendering (e.g. app suspended mid-load) must not hold back the board.
+      await new Promise<void>((res) => {
+        const win = this.getWindow();
+        const done = () => {
+          win.clearTimeout(timer);
+          this.emitter.off('queueEmpty', done);
+          res();
+        };
+        const timer = win.setTimeout(done, 3000);
+        this.emitter.once('queueEmpty', done);
       });
     }
 
@@ -170,9 +179,11 @@ export class KanbanView extends TextFileView implements HoverParent {
 
   onload() {
     super.onload();
-    if (Platform.isMobile) {
+    // The navbar may not exist yet while the app is restoring its workspace
+    const navbar = (this.app as any).mobileNavbar?.containerEl;
+    if (Platform.isMobile && navbar) {
       this.containerEl.setCssProps({
-        '--mobile-navbar-height': (this.app as any).mobileNavbar.containerEl.clientHeight + 'px',
+        '--mobile-navbar-height': navbar.clientHeight + 'px',
       });
     }
 
@@ -222,6 +233,10 @@ export class KanbanView extends TextFileView implements HoverParent {
   }
 
   setViewData(data: string, clear?: boolean) {
+    // An empty read means the file isn't available yet (e.g. still syncing), not
+    // that it stopped being a board. onModify() or refresh() will deliver it.
+    if (!data.trim()) return;
+
     if (!hasFrontmatterKeyRaw(data)) {
       this.plugin.kanbanFileModes[(this.leaf as any).id || this.file.path] = 'markdown';
       this.plugin.removeView(this);
