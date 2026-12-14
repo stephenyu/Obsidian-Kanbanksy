@@ -15,3 +15,7 @@ dist
 test-vault/
 main.js
 styles.css
+
+# e2e tests
+.obsidian-cache/
+e2e/screenshots/
