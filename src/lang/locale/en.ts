@@ -19,6 +19,8 @@ const en = {
   'Board view': 'Board view',
 
   // KanbanView.tsx
+  'This file reads as empty':
+    'This file reads as empty, so nothing will be saved. It may still be syncing.',
   'Open as markdown': 'Open as markdown',
   'Open board settings': 'Open board settings',
   'Archive completed cards': 'Archive completed cards',

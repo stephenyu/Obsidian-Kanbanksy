@@ -57,7 +57,7 @@ export const Kanban = ({ view, stateManager }: KanbanProps) => {
   const [isSearching, setIsSearching] = useState<boolean>(false);
 
   const [isLaneFormVisible, setIsLaneFormVisible] = useState<boolean>(
-    boardData?.children.length === 0
+    boardData?.children.length === 0 && !stateManager.hasError()
   );
 
   const filePath = stateManager.file.path;

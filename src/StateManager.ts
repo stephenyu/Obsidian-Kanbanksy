@@ -6,6 +6,7 @@ import { KanbanView } from './KanbanView';
 import { KanbanSettings, SettingRetrievers } from './Settings';
 import { getDefaultDateFormat, getDefaultTimeFormat } from './components/helpers';
 import { Board, BoardTemplate, Item } from './components/types';
+import { t } from './lang/helpers';
 import { ListFormat } from './parsers/List';
 import { BaseFormat, frontmatterKey, shouldRefreshBoard } from './parsers/common';
 import { getTaskStatusDone } from './parsers/helpers/inlineMetadata';
@@ -51,6 +52,10 @@ export class StateManager {
     return !!this.state?.data?.errors?.length;
   }
 
+  isEmptyRead(): boolean {
+    return Array.from(this.viewSet).some((view) => view.data?.trim() === '');
+  }
+
   async registerView(view: KanbanView, data: string, shouldParseData: boolean) {
     if (!this.viewSet.has(view)) {
       this.viewSet.add(view);
@@ -59,14 +64,16 @@ export class StateManager {
     // This helps delay blocking the UI until the the loading indicator is displayed
     await new Promise((res) => activeWindow.setTimeout(res, 10));
 
-    // No state means an earlier parse hasn't finished, so there's nothing to reuse
-    if (shouldParseData || !this.state) {
+    // No state means an earlier parse hasn't finished, so there's nothing to reuse.
+    // An empty read or an error needs a parse to set or clear the error.
+    if (shouldParseData || !this.state || !data.trim() || this.hasError()) {
       await this.newBoard(view, data);
     } else {
       await view.prerender(this.state);
     }
 
-    view.populateViewState(this.state.data.settings);
+    // An error board may only have default settings, which would stick to the view
+    if (!this.hasError()) view.populateViewState(this.state.data.settings);
   }
 
   unregisterView(view: KanbanView) {
@@ -91,14 +98,15 @@ export class StateManager {
     try {
       const board = this.getParsedBoard(md);
       await view.prerender(board);
-      this.setState(board, false);
+      // The file may have read as empty while we were busy
+      this.setState(this.isEmptyRead() ? this.getParsedBoard('') : board, false);
     } catch (e) {
       this.setError(e);
     }
   }
 
   saveToDisk() {
-    if (this.state.data.errors.length > 0) {
+    if (this.hasError() || this.isEmptyRead()) {
       return;
     }
 
@@ -142,7 +150,13 @@ export class StateManager {
       const newState = typeof state === 'function' ? state(this.state) : state;
       const newSettings = newState?.data.settings;
 
-      if (oldSettings && newSettings && shouldRefreshBoard(oldSettings, newSettings)) {
+      // Reparsing keeps the old board, so a board in error has to be replaced instead
+      if (
+        oldSettings &&
+        newSettings &&
+        !this.hasError() &&
+        shouldRefreshBoard(oldSettings, newSettings)
+      ) {
         this.state = update(this.state, {
           data: {
             settings: {
@@ -318,10 +332,20 @@ export class StateManager {
       },
     };
 
+    // An empty read means the file isn't available (e.g. still syncing). Keep the
+    // board we have, but in an error state so it isn't saved over the file.
+    if (!trimmedContent) {
+      return update(this.state ?? board, {
+        data: {
+          errors: {
+            $set: [{ description: t('This file reads as empty'), stack: '' }],
+          },
+        },
+      });
+    }
+
     try {
-      if (trimmedContent) {
-        board = this.parser.mdToBoard(trimmedContent);
-      }
+      board = this.parser.mdToBoard(trimmedContent);
     } catch (e) {
       console.error(e);
 

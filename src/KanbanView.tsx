@@ -125,6 +125,9 @@ export class KanbanView extends TextFileView implements HoverParent {
   }
 
   setView(view: KanbanFormat) {
+    // Writing frontmatter into a file that reads as empty would replace it
+    if (!this.data?.trim()) return;
+
     this.setViewState(frontmatterKey, view);
     this.app.fileManager.processFrontMatter(this.file, (frontmatter) => {
       frontmatter[frontmatterKey] = view;
@@ -256,10 +259,9 @@ export class KanbanView extends TextFileView implements HoverParent {
 
   setViewData(data: string, clear?: boolean) {
     // An empty read means the file isn't available yet (e.g. still syncing), not
-    // that it stopped being a board. onModify() or refresh() will deliver it.
-    if (!data.trim()) return;
-
-    if (!hasFrontmatterKeyRaw(data)) {
+    // that it stopped being a board. The board shows an error and blocks saving
+    // until onModify() or refresh() delivers the contents.
+    if (data.trim() && !hasFrontmatterKeyRaw(data)) {
       this.plugin.kanbanFileModes[(this.leaf as any).id || this.file.path] = 'markdown';
       this.plugin.removeView(this);
       this.plugin.setMarkdownView(this.leaf, false);
