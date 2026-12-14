@@ -156,14 +156,6 @@ describe('a board that is rewritten on save', () => {
     // The stand-in YAML parser reads 300 as text; Obsidian would read a number
     expect(await saved(md)).toBe(board(list('Todo', '- [ ] a'), { 'lane-width': '300' }));
   });
-
-  it('turns an empty archive into an ordinary list', async () => {
-    const md = board(list('Todo', '- [ ] a') + archive(''));
-    const out = await saved(md);
-
-    expect(out).not.toContain('***');
-    expect(out).toContain('## Archive');
-  });
 });
 
 // Each of these asserts that the file is left alone, which is what T9 should do
@@ -291,6 +283,7 @@ describe('other losses', () => {
     ['a <br> written as code', board(list('Todo', '- [ ] Type `<br>` here'))],
     ['a checked card with no text', board(list('Todo', '- [x] '))],
     ['(0) at the end of a list title', plain.replace('Todo', 'Version (0)')],
+    ['an empty archive', board(list('Todo', '- [ ] a') + archive(''))],
   ];
 
   for (const [name, md] of cases) {
