@@ -40,6 +40,9 @@ export class KanbanView extends TextFileView implements HoverParent {
   activeEditor: any;
   viewSettings: KanbanViewSettings = {};
 
+  // TextFileView's copy of what is on disk. Not part of Obsidian's typed API.
+  declare lastSavedData: string | null;
+
   get isPrimary(): boolean {
     return this.plugin.getStateManager(this.file)?.getAView() === this;
   }
@@ -253,7 +256,9 @@ export class KanbanView extends TextFileView implements HoverParent {
     // The tab may have moved on while we were reading
     if (this.file !== file || !data.trim() || !hasFrontmatterKeyRaw(data)) return;
 
+    // Without lastSavedData, Obsidian's next file change can drop unsaved edits
     this.data = data;
+    this.lastSavedData = data;
     this.plugin.addView(this, data, true);
   }
 

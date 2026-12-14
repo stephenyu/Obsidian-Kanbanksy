@@ -35,6 +35,7 @@ let file: TFile;
 let fileChanged: (file: TFile) => void;
 let setMarkdownView: ReturnType<typeof vi.fn>;
 let processFrontMatter: ReturnType<typeof vi.fn>;
+let modify: ReturnType<typeof vi.fn>;
 
 function makeFile(path: string) {
   return Object.assign(new TFile(), { path, basename: path.replace(/\.md$/, '') });
@@ -78,6 +79,9 @@ const cards = () => board().children.flatMap((l) => l.children.map((i) => i.data
 beforeEach(() => {
   const noop = () => {};
   processFrontMatter = vi.fn();
+  modify = vi.fn(async (_file: TFile, data: string) => {
+    disk = data;
+  });
   const app: any = {
     workspace: {
       on: noop,
@@ -91,6 +95,7 @@ beforeEach(() => {
       },
       getConfig: noop,
       read: async () => disk,
+      modify,
     },
     metadataCache: { on: noop, getFirstLinkpathDest: noop, getFileCache: noop },
     fileManager: { processFrontMatter },
@@ -215,5 +220,41 @@ describe('when the file reads as empty while the board is loading', () => {
     expect(errors()).toHaveLength(1);
     addList('New list');
     expect(disk).toBe('');
+  });
+});
+
+describe('after refresh loads the board from disk', () => {
+  beforeEach(async () => {
+    // Obsidian's own debounced save, in place of the immediate one the other tests use
+    view.requestSave = () => {
+      view.dirty = true;
+    };
+
+    // The first read is empty, then the file arrives without a modify event
+    disk = '';
+    await view.onLoadFile(file);
+    await settle();
+    disk = boardMd();
+    await view.refresh();
+    await settle();
+
+    expect(cards()).toEqual(['Keep me']);
+  });
+
+  it('keeps an unsaved edit when the file changes elsewhere', async () => {
+    addList('New list');
+    disk = disk.replace('Keep me', 'Changed elsewhere');
+    await view.onModify(file);
+    await settle();
+    await view.save();
+
+    expect(disk).toContain('Changed elsewhere');
+    expect(disk).toContain('## New list');
+  });
+
+  it('does not rewrite the file when the tab is closed', async () => {
+    await view.onUnloadFile(file);
+
+    expect(modify).not.toHaveBeenCalled();
   });
 });

@@ -25,13 +25,46 @@ export class Plugin extends Component {
   unload() {}
 }
 
-export class TextFileView extends Component {
+// The one region of base that text replaced
+function change(base: string, text: string) {
+  const max = Math.min(base.length, text.length);
+  let start = 0;
+  while (start < max && base[start] === text[start]) start++;
+  let tail = 0;
+  while (tail < max - start && base.at(-1 - tail) === text.at(-1 - tail)) tail++;
+
+  return { start, end: base.length - tail, insert: text.slice(start, text.length - tail) };
+}
+
+// Obsidian merges with diff-match-patch. Enough for one edit on each side, apart from each other
+function merge(base: string, mine: string, theirs: string) {
+  const [first, second] = [change(base, mine), change(base, theirs)].sort(
+    (a, b) => a.start - b.start
+  );
+  if (first.end > second.start) throw new Error('The stand-in cannot merge overlapping changes');
+
+  return (
+    base.slice(0, first.start) +
+    first.insert +
+    base.slice(first.end, second.start) +
+    second.insert +
+    base.slice(second.end)
+  );
+}
+
+// The loading and saving logic follows TextFileView in Obsidian 1.15.1. requestSave()
+// only marks the view as dirty: Obsidian saves 2s later, so tests call save() themselves
+export abstract class TextFileView extends Component {
   app: any;
   file: any;
   data = '';
+  lastSavedData: string | null = null;
+  dirty = false;
   containerEl = document.createElement('div');
   contentEl = Object.assign(document.createElement('div'), { on: () => {} });
-  requestSave = () => {};
+  requestSave = () => {
+    this.dirty = true;
+  };
 
   constructor(public leaf: any) {
     super();
@@ -39,6 +72,63 @@ export class TextFileView extends Component {
   }
   addAction() {
     return Object.assign(document.createElement('a'), { addClass: () => {} });
+  }
+
+  abstract getViewData(): string;
+  abstract setViewData(data: string, clear: boolean): void;
+  abstract clear(): void;
+
+  async onLoadFile(file: any) {
+    await this.loadFileInternal(file, true);
+  }
+  async onUnloadFile(_file: any) {
+    await this.save(true);
+  }
+  async onModify(file: any) {
+    if (file === this.file) await this.loadFileInternal(file, false);
+  }
+
+  async save(clear?: boolean) {
+    this.dirty = false;
+    if (!this.file) return;
+
+    const data = this.getViewData();
+    if (this.lastSavedData !== data && this.lastSavedData !== null) {
+      this.data = data;
+      this.lastSavedData = data;
+      await this.app.vault.modify(this.file, data);
+
+      if (clear) {
+        this.data = null;
+        this.lastSavedData = null;
+        this.clear();
+      }
+    }
+  }
+
+  async loadFileInternal(file: any, clear: boolean) {
+    let data: string = await this.app.vault.read(file);
+    const last = this.lastSavedData;
+    this.lastSavedData = data;
+
+    if (!clear && last) {
+      if (last === data) return;
+
+      if (this.dirty) {
+        const mine = this.getViewData();
+        if (mine === data) return;
+        if (mine !== last) data = merge(last, mine, data);
+      }
+    }
+
+    this.setData(data, clear);
+  }
+
+  setData(data: string, clear: boolean) {
+    if (this.data === data && !clear) return;
+
+    this.data = data;
+    this.setViewData(data, clear);
   }
 }
 
