@@ -1168,6 +1168,8 @@ describe('cards', function () {
         );
       });
       try {
+        // The pointer may already be where the link is, and then no mouseover fires
+        await (await lane(1)).$('.kanban-plugin__lane-title').moveTo();
         await browser.$(link).moveTo();
         await browser.waitUntil(() => browser.execute(() => (window as any).hovered.length > 0));
         assert.deepEqual(await browser.execute(() => (window as any).hovered[0]), [
