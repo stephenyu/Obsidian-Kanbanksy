@@ -13,7 +13,7 @@ Markdown-backed Kanban boards for [Obsidian](https://obsidian.md/).
 - **Returning to the app.** Open boards are redrawn when the layout is ready and when the app becomes visible again.
 - **Separate identity.** Plugin ID `kanbanksy`, so it can be installed next to the original.
 
-The fixes have not yet been confirmed on an iOS device. `git log 2.0.51..` explains each change.
+The fixes have not yet been confirmed on an iOS device. `git log 8501981..` explains each change since 2.0.51.
 
 ## Compatibility
 
