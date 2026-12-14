@@ -226,6 +226,9 @@ export default class KanbanPlugin extends Plugin {
   }
 
   addView(view: KanbanView, data: string, shouldParseData: boolean) {
+    // A late file read must not bring back parts of a disabled plugin
+    if (!this._loaded || !view.file) return;
+
     const win = view.getWindow();
     this.mount(win); // no-op if already mounted
     const reg = this.windowRegistry.get(win);

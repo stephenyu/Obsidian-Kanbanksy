@@ -13,6 +13,17 @@ export class Component {
   registerDomEvent() {}
   onload() {}
   onunload() {}
+
+  _loaded = false;
+  // Unlike Obsidian's, doesn't call onload(): KanbanPlugin's needs far more of the app
+  load() {
+    this._loaded = true;
+  }
+  unload() {
+    if (!this._loaded) return;
+    this._loaded = false;
+    this.onunload();
+  }
 }
 
 export class Plugin extends Component {
@@ -22,7 +33,6 @@ export class Plugin extends Component {
   ) {
     super();
   }
-  unload() {}
 }
 
 // The one region of base that text replaced

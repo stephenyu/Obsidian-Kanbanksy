@@ -165,8 +165,8 @@ export class KanbanView extends TextFileView implements HoverParent {
 
   async loadFile(file: TFile) {
     // FileView.loadFile() does nothing when the file is already open, so
-    // unregistering then would leave the pane empty. Obsidian re-applies view
-    // state like this when it restores or reopens a tab.
+    // unregistering then would leave the pane empty. That is what happens when
+    // a file that is already open in this tab is opened again.
     if (this.file !== file) this.plugin.removeView(this);
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
     // @ts-ignore

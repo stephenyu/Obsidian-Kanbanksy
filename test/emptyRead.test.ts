@@ -88,6 +88,7 @@ beforeEach(() => {
       getLeavesOfType: (): unknown[] => [],
       requestSaveLayout: noop,
       registerHoverLinkSource: noop,
+      unregisterHoverLinkSource: noop,
     },
     vault: {
       on: (name: string, cb: any) => {
@@ -111,6 +112,7 @@ beforeEach(() => {
   };
   setMarkdownView = vi.fn();
   plugin.setMarkdownView = setMarkdownView as any;
+  plugin.load();
   plugin.registerEvents();
 
   file = makeFile('Board.md');
@@ -256,5 +258,32 @@ describe('after refresh loads the board from disk', () => {
     await view.onUnloadFile(file);
 
     expect(modify).not.toHaveBeenCalled();
+  });
+});
+
+describe('adding a view', () => {
+  const expectNothingAdded = () => {
+    expect(plugin.windowRegistry.size).toBe(0);
+    expect(plugin.stateManagers.size).toBe(0);
+  };
+
+  it('does nothing when a read finishes after the plugin is turned off', async () => {
+    let finishRead: (data: string) => void;
+    view.app.vault.read = () => new Promise<string>((res) => (finishRead = res));
+
+    const refreshing = view.refresh();
+    plugin.unload();
+    finishRead(boardMd());
+    await refreshing;
+    await settle();
+
+    expectNothingAdded();
+  });
+
+  it('does nothing for a view with no file', () => {
+    view.file = null;
+    plugin.addView(view, boardMd(), false);
+
+    expectNothingAdded();
   });
 });
