@@ -29,7 +29,8 @@ jobs:
           check-latest: true
           cache: 'yarn'
 
-      - run: yarn install --frozen-lockfile
+      # Yarn 1 can corrupt its cache while fetching the git dependency, so try twice
+      - run: yarn install --frozen-lockfile || { yarn cache clean && yarn install --frozen-lockfile; }
       - run: yarn typecheck
       - run: yarn tsc -p e2e/tsconfig.json
       - run: yarn build
