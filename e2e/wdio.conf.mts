@@ -33,10 +33,10 @@ export const config: WebdriverIO.Config = {
   maxInstances: Number(process.env.WDIO_MAX_INSTANCES || 2),
 
   capabilities: [
-    obsidian(false),
+    { ...obsidian(false), 'wdio:exclude': [path('./specs/mobile/**/*.e2e.ts')] },
     {
       ...obsidian(true),
-      // Only the smoke test runs on mobile
+      // Only the smoke test and specs/mobile run on mobile
       'wdio:exclude': [path('./specs/desktop/**/*.e2e.ts')],
       'goog:chromeOptions': {
         mobileEmulation: { deviceMetrics: { width: 390, height: 844 } },
