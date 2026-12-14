@@ -1,26 +1,38 @@
 name: CI
 
+# Documentation-only changes are not tested. Name the files: e2e/vault/**/*.md are test fixtures.
+# Path filters do not apply to workflow_call, so a release is always tested.
 on:
   push:
     # Branches only: a tag runs these jobs through release.yml
     branches: ['**']
+    paths-ignore: ['README.md', 'CLAUDE.md', 'e2e/FEATURES.md', 'docs/**']
   pull_request:
+    paths-ignore: ['README.md', 'CLAUDE.md', 'e2e/FEATURES.md', 'docs/**']
   workflow_dispatch:
   workflow_call:
 
 permissions: {}
 
 jobs:
-  test:
+  check:
     # A pull request from a branch in this repository was already tested by its push
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 15
     permissions:
       contents: read
 
     steps:
       - uses: actions/checkout@v7
+
+      # A spec left out by one visual job must have a job of its own, and the other way round
+      - name: Check that the visual jobs run each spec once
+        run: |
+          named=$(grep -oE -- '--spec \./[^ ]+' .github/workflows/ci.yml | cut -d' ' -f2 | sort)
+          excluded=$(grep -oE -- '--exclude \./[^ ]+' .github/workflows/ci.yml | cut -d' ' -f2 | sort)
+          diff <(echo "$named") <(echo "$excluded")
+          for spec in $named; do test -f "$spec"; done
 
       - uses: actions/setup-node@v7
         with:
@@ -33,12 +45,45 @@ jobs:
       - run: yarn install --frozen-lockfile || { yarn cache clean && yarn install --frozen-lockfile; }
       - run: yarn typecheck
       - run: yarn tsc -p e2e/tsconfig.json
-      - run: yarn build
 
       - name: Run unit tests
         run: yarn test
 
-      # Holds the Obsidian and chromedriver downloads. The config pins the version.
+  visual:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    name: visual (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: settings
+            specs: --spec ./e2e/specs/desktop/settings.e2e.ts
+          - name: cards
+            specs: --spec ./e2e/specs/desktop/cards.e2e.ts
+          # Takes every spec that has no job above, so a new spec file runs here
+          - name: rest
+            specs: >-
+              --exclude ./e2e/specs/desktop/settings.e2e.ts
+              --exclude ./e2e/specs/desktop/cards.e2e.ts
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.x'
+          check-latest: true
+          cache: 'yarn'
+
+      - run: yarn install --frozen-lockfile || { yarn cache clean && yarn install --frozen-lockfile; }
+      - run: yarn build
+
+      # Holds the Obsidian, chromedriver and plugin downloads. The config pins the versions.
+      # Every job downloads all of them, so whichever saves the cache first saves it whole.
       - name: Cache Obsidian
         uses: actions/cache@v6
         with:
@@ -65,7 +110,7 @@ jobs:
           sleep 1
 
       - name: Run visual tests
-        run: yarn test:e2e
+        run: yarn wdio run ./e2e/wdio.conf.mts ${{ matrix.specs }}
         env:
           WDIO_MAX_INSTANCES: 2
 
@@ -73,6 +118,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: screenshots
+          name: screenshots-${{ matrix.name }}
           path: e2e/screenshots
           if-no-files-found: ignore
