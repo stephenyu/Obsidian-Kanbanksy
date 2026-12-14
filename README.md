@@ -1,22 +1,49 @@
-# Obsidian Kanban Plugin
+# Kanbanksy
 
-Create markdown-backed Kanban boards in [Obsidian](https://obsidian.md/)
+Markdown-backed Kanban boards for [Obsidian](https://obsidian.md/).
 
-- [Bugs, Issues, & Feature Requests](https://github.com/mgmeyers/obsidian-kanban/issues)
-- [Development Roadmap](https://github.com/mgmeyers/obsidian-kanban/projects/1)
+**Kanbanksy is a fork of [mgmeyers/obsidian-kanban](https://github.com/mgmeyers/obsidian-kanban)**, starting from version 2.0.51. The plugin is mgmeyers' work. This fork is maintained separately and is not affiliated with or endorsed by the original author. Please report Kanbanksy problems here, not upstream.
 
-![Screen Shot 2021-09-16 at 12.58.22 PM.png](https://github.com/mgmeyers/obsidian-kanban/blob/main/docs/Assets/Screen%20Shot%202021-09-16%20at%2012.58.22%20PM.png)
+(The name is a pun on Banksy.)
 
-![Screen Shot 2021-09-16 at 1.10.38 PM.png](https://github.com/mgmeyers/obsidian-kanban/blob/main/docs/Assets/Screen%20Shot%202021-09-16%20at%201.10.38%20PM.png)
+## What is different
+
+- **Blank boards.** Fixes a board showing nothing until Obsidian restarts, seen on iOS after returning to the app. The cause was the view unregistering itself before loading a file that was already open, which Obsidian then skipped.
+- **Slow or early loads.** Guards against empty file reads, a missing mobile navbar, views added before the app root is ready, and card rendering that never finishes.
+- **Returning to the app.** Open boards are redrawn when the layout is ready and when the app becomes visible again.
+- **Separate identity.** Plugin ID `kanbanksy`, so it can be installed next to the original.
+
+The fixes have not yet been confirmed on an iOS device. `git log 2.0.51..` explains each change.
+
+## Compatibility
+
+Boards use the same Markdown format as the original (`kanban-plugin:` frontmatter), so no conversion is needed.
+
+## Install
+
+Kanbanksy is not in the community plugin directory. Build it (below), then:
+
+1. Create `<vault>/.obsidian/plugins/kanbanksy/`.
+2. Copy `main.js`, `manifest.json` and `styles.css` into it.
+3. Optional: copy `data.json` from `plugins/obsidian-kanban/` to keep your settings.
+4. In **Settings → Community plugins**, turn **Kanban** off and **Kanbanksy** on.
+
+Enable only one of the two. Board tabs that were open under the original may need to be closed and reopened once.
+
+## Build
+
+Requires Node.js. The lockfile is for Yarn 1.
+
+```sh
+npx yarn@1 install --frozen-lockfile
+npm run build
+npm run typecheck
+```
 
 ## Documentation
 
-Find the plugin documentation here: [Obsidian Kanban Plugin Documentation](https://publish.obsidian.md/kanban/)
+The [original plugin's documentation](https://publish.obsidian.md/kanban/) applies to boards and settings.
 
-## Support
+## License
 
-If you find this plugin useful and would like to support its development, you can sponsor [me](https://github.com/mgmeyers) on Github, or buy me a coffee.
-
-[![GitHub Sponsors](https://img.shields.io/github/sponsors/mgmeyers?label=Sponsor&logo=GitHub%20Sponsors&style=for-the-badge)](https://github.com/sponsors/mgmeyers)
-
-<a href="https://www.buymeacoffee.com/mgme"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=&slug=mgme&button_colour=5F7FFF&font_colour=ffffff&font_family=Lato&outline_colour=000000&coffee_colour=FFDD00"></a>
+[GNU GPL v3](LICENSE.md), the same as the original.
