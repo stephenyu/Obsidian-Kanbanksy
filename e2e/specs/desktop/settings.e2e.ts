@@ -955,7 +955,8 @@ describe('settings', function () {
         await expectCount('.kanban-plugin__filter-input', 0);
       });
 
-      it(`S21 "Tag click action" set to board search, for a tag in the card ${place}`, async function () {
+      const from = place === 'body' ? 'on a board' : 'in the settings tab';
+      it(`S21 "Tag click action" set to board search ${from}, for a tag in the card ${place}`, async function () {
         await open(file({ todo: [...card, todo[0]], settings: moved }));
         if (place === 'body') await setBoardSetting('Tag click action', 'kanban');
         else await setGlobalSetting('Tag click action', 'kanban');
@@ -1294,6 +1295,9 @@ describe('settings', function () {
         path,
         file({ todo: cards, settings: { 'move-dates': true, 'date-format': 'DD/MM/YYYY' } })
       );
+      await browser
+        .waitUntil(async () => (await texts(footerDate))[0] === '01/03/2030', { timeout: 3000 })
+        .catch(() => {});
       const shown = await texts(footerDate);
       await bug(() => assert.deepEqual(shown, ['01/03/2030']));
     });
@@ -1962,12 +1966,18 @@ describe('settings', function () {
           ]),
         `${activeLeaf} ${inline}`
       );
-      assert.deepEqual(shown, [
+      // Links and quoted lists show as source text today (BUG-S11). Either form passes here
+      const plain = shown.map(([key, text, isTask]) => [
+        key,
+        String(text).replace(/[[\]"]/g, ''),
+        isTask,
+      ]);
+      assert.deepEqual(plain, [
         ['mood', 'mood: calm', false],
         ['effort', 'effort: 3', false],
         ['when', 'when: 2031-07-15', false],
-        ['owner', 'owner: [[Alpha]]', false],
-        ['hues', 'hues: "red", "blue"', false],
+        ['owner', 'owner: Alpha', false],
+        ['hues', 'hues: red, blue', false],
         ['due', '📅2031-07-20', true],
       ]);
       await expectTexts(cardText, ['Paint', 'Oil the gate hinge']);
@@ -1984,14 +1994,18 @@ describe('settings', function () {
       await enablePlugin('dataview');
       await open(
         file({
-          todo: ['- [ ] Paint [owner:: [[Alpha]]]'],
+          todo: ['- [ ] Paint [owner:: [[Alpha]]] [hues:: "red", "blue"]'],
           settings: { 'inline-metadata-position': 'footer' },
         })
       );
-      await browser.waitUntil(async () => (await texts(inline)).length === 1);
+      await browser.waitUntil(async () => (await texts(inline)).length === 2);
       await browser.pause(500);
       const links = (await texts(`${inline} a.internal-link`)).length;
-      await bug(() => assert.equal(links, 1));
+      const shown = await texts(inline);
+      await bug(() => {
+        assert.equal(links, 1);
+        assert.equal(shown[1], 'hues: red, blue');
+      });
     });
 
     const task = [
