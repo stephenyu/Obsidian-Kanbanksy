@@ -31,6 +31,7 @@ jobs:
 
       - run: yarn install --frozen-lockfile
       - run: yarn typecheck
+      - run: yarn tsc -p e2e/tsconfig.json
       - run: yarn build
 
       - name: Run unit tests
