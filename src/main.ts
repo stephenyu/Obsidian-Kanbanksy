@@ -144,8 +144,22 @@ export default class KanbanPlugin extends Plugin {
     this.registerDomEvent(window, 'keydown', this.handleShift);
     this.registerDomEvent(window, 'keyup', this.handleShift);
 
+    this.registerDomEvent(document, 'visibilitychange', () => {
+      if (document.visibilityState === 'visible') this.refreshViews();
+    });
+    this.app.workspace.onLayoutReady(() => this.refreshViews());
+
     this.addRibbonIcon(kanbanIcon, t('Create new board'), () => {
       this.newKanban();
+    });
+  }
+
+  refreshViews() {
+    this.app.workspace.getLeavesOfType(kanbanViewType).forEach((leaf) => {
+      // Background tabs can still be deferred placeholders
+      if (leaf.view instanceof KanbanView) {
+        leaf.view.refresh().catch((e) => console.error(e));
+      }
     });
   }
 

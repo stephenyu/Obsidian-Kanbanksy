@@ -232,6 +232,28 @@ export class KanbanView extends TextFileView implements HoverParent {
     return this.data;
   }
 
+  // Repaint an open board, or load it from disk if it never made it to the screen
+  async refresh() {
+    const file = this.file;
+    if (!file) return;
+
+    const stateManager = this.plugin.stateManagers.get(file);
+
+    if (stateManager?.state && !stateManager.hasError()) {
+      this.plugin.addView(this, this.data, false);
+      stateManager.softRefresh();
+      return;
+    }
+
+    const data = await this.app.vault.read(file);
+
+    // The tab may have moved on while we were reading
+    if (this.file !== file || !data.trim() || !hasFrontmatterKeyRaw(data)) return;
+
+    this.data = data;
+    this.plugin.addView(this, data, true);
+  }
+
   setViewData(data: string, clear?: boolean) {
     // An empty read means the file isn't available yet (e.g. still syncing), not
     // that it stopped being a board. onModify() or refresh() will deliver it.
