@@ -25,7 +25,7 @@ import { t } from './lang/helpers';
 import KanbanPlugin from './main';
 import { frontmatterKey } from './parsers/common';
 
-export const kanbanViewType = 'kanban';
+export const kanbanViewType = 'kanbanksy';
 export const kanbanIcon = 'lucide-trello';
 
 export class KanbanView extends TextFileView implements HoverParent {

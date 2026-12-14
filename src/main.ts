@@ -90,7 +90,7 @@ export default class KanbanPlugin extends Plugin {
     this.windowRegistry.clear();
     this.kanbanFileModes = {};
 
-    (this.app.workspace as any).unregisterHoverLinkSource(frontmatterKey);
+    (this.app.workspace as any).unregisterHoverLinkSource(this.manifest.id);
   }
 
   MarkdownEditor: any;
@@ -581,8 +581,8 @@ export default class KanbanPlugin extends Plugin {
       })
     );
 
-    (app.workspace as any).registerHoverLinkSource(frontmatterKey, {
-      display: 'Kanban',
+    (app.workspace as any).registerHoverLinkSource(this.manifest.id, {
+      display: this.manifest.name,
       defaultMod: true,
     });
   }

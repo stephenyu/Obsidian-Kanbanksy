@@ -1,11 +1,11 @@
 {
-	"id": "obsidian-kanban",
-	"name": "Kanban",
+	"id": "kanbanksy",
+	"name": "Kanbanksy",
 	"version": "2.0.51",
 	"minAppVersion": "1.0.0",
-	"description": "Create markdown-backed Kanban boards in Obsidian.",
-	"author": "mgmeyers",
-	"authorUrl": "https://github.com/mgmeyers/obsidian-kanban",
+	"description": "Markdown-backed Kanban boards for Obsidian. A fork of mgmeyers/obsidian-kanban.",
+	"author": "stephenyu (fork of work by mgmeyers)",
+	"authorUrl": "https://github.com/stephenyu/Obsidian-Kanbansky",
 	"helpUrl": "https://publish.obsidian.md/kanban/Obsidian+Kanban+Plugin",
 	"isDesktopOnly": false
 }
