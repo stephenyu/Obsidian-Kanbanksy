@@ -32,8 +32,14 @@ export function getNormalizedPath(path: string): NormalizedPath {
 export function applyCheckboxIndexes(dom: HTMLElement) {
   const checkboxes = dom.querySelectorAll('.task-list-item-checkbox');
 
-  checkboxes.forEach((el, i) => {
-    (el as HTMLElement).dataset.checkboxIndex = i.toString();
+  // Boxes inside an embedded note are not part of the card's own text
+  let i = 0;
+  checkboxes.forEach((el) => {
+    if (el.closest('.markdown-embed')) {
+      delete (el as HTMLElement).dataset.checkboxIndex;
+      return;
+    }
+    (el as HTMLElement).dataset.checkboxIndex = (i++).toString();
   });
 }
 

@@ -83,6 +83,12 @@ export function constructDatePicker(
   );
 }
 
+/** Matches a written date in any of its three forms, whatever the linking setting is now */
+export function getDateRegEx(dateTrigger: string) {
+  const contentMatch = '(?:{[^}]+}|\\[[^\\]]+\\]\\([^)]+\\)|\\[\\[[^\\]]+\\]\\])';
+  return new RegExp(`(^|\\s)${escapeRegExpStr(dateTrigger)}${contentMatch}`);
+}
+
 interface ConstructMenuDatePickerOnChangeParams {
   stateManager: StateManager;
   boardModifiers: BoardModifiers;
@@ -101,10 +107,7 @@ export function constructMenuDatePickerOnChange({
   const dateFormat = stateManager.getSetting('date-format');
   const shouldLinkDates = stateManager.getSetting('link-date-to-daily-note');
   const dateTrigger = stateManager.getSetting('date-trigger');
-  const contentMatch = shouldLinkDates
-    ? '(?:\\[[^\\]]+\\]\\([^)]+\\)|\\[\\[[^\\]]+\\]\\])'
-    : '{[^}]+}';
-  const dateRegEx = new RegExp(`(^|\\s)${escapeRegExpStr(dateTrigger as string)}${contentMatch}`);
+  const dateRegEx = getDateRegEx(dateTrigger as string);
 
   return (dates: Date[]) => {
     const date = dates[0];
