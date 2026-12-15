@@ -479,25 +479,6 @@ export default class KanbanPlugin extends Plugin {
                     kanbanView.emitter.emit('showLaneForm', undefined);
                   });
               })
-              .addItem((item) => {
-                item
-                  .setTitle(t('Archive completed cards'))
-                  .setIcon('lucide-archive')
-                  .setSection('pane')
-                  .onClick(() => {
-                    stateManager.archiveCompletedCards();
-                  });
-              })
-              .addItem((item) => {
-                item
-                  .setTitle(t('Archive completed cards'))
-                  .setIcon('lucide-archive')
-                  .setSection('pane')
-                  .onClick(() => {
-                    const stateManager = this.stateManagers.get(file);
-                    stateManager.archiveCompletedCards();
-                  });
-              })
               .addItem((item) =>
                 item
                   .setTitle(t('View as board'))
@@ -521,13 +502,6 @@ export default class KanbanPlugin extends Plugin {
                   .setIcon('lucide-server')
                   .setChecked(boardView === 'list')
                   .onClick(() => kanbanView.setView('list'))
-              )
-              .addItem((item) =>
-                item
-                  .setTitle(t('Open board settings'))
-                  .setSection('pane')
-                  .setIcon('lucide-settings')
-                  .onClick(() => kanbanView.getBoardSettings())
               );
           }
         }
