@@ -779,7 +779,6 @@ describe('boards', function () {
         await expectText(titles, names);
         await expectFile(path, inserted('New'));
       });
-
     }
 
     it('B38: archives a list after confirming', async function () {
@@ -978,7 +977,7 @@ describe('boards', function () {
       const target = (await browser.$$(lanes))[0].$('.kanban-plugin__lane-header-wrapper');
       await drag(await at(await grip, 0.5, 0.5), await at(await target, 0.5, 0.25));
       await expectText(titles, ['Done', 'To do']);
-      const after = listed({ 'list-collapse': [null, false] }, [sharpen, water]);
+      const after = listed({ 'list-collapse': [false, false] }, [sharpen, water]);
       const done = list('Done', '**Complete**', oil);
       const todo = list('To do', sharpen, water);
       await expectFile(path, after.replace(todo + done, done + todo));
