@@ -152,7 +152,8 @@ export interface SettingRetrievers {
 }
 
 export interface SettingsManagerConfig {
-  onSettingsChange: (newSettings: KanbanSettings) => void;
+  /** `changes` turns the settings before this update into `newSettings` */
+  onSettingsChange: (newSettings: KanbanSettings, changes: Spec<KanbanSettings>[]) => void;
 }
 
 export class SettingsManager {
@@ -163,6 +164,7 @@ export class SettingsManager {
   settings: KanbanSettings;
   cleanupFns: Array<() => void> = [];
   applyDebounceTimer: number = 0;
+  pendingChanges: Spec<KanbanSettings>[] = [];
 
   constructor(plugin: KanbanPlugin, config: SettingsManagerConfig, settings: KanbanSettings) {
     this.app = plugin.app;
@@ -174,9 +176,13 @@ export class SettingsManager {
   applySettingsUpdate(spec: Spec<KanbanSettings>) {
     this.win.clearTimeout(this.applyDebounceTimer);
 
+    // Only telling others is delayed, so a change that follows within the delay is added to
+    // this one instead of replacing it
+    this.settings = update(this.settings, spec);
+    this.pendingChanges.push(spec);
+
     this.applyDebounceTimer = this.win.setTimeout(() => {
-      this.settings = update(this.settings, spec);
-      this.config.onSettingsChange(this.settings);
+      this.config.onSettingsChange(this.settings, this.pendingChanges.splice(0));
     }, 1000);
   }
 
@@ -624,7 +630,7 @@ export class SettingsManager {
               .setTooltip(t('Reset to default'))
               .onClick(() => {
                 const [, globalValue] = this.getSetting('move-dates', local);
-                toggleComponent.setValue((globalValue as boolean) ?? true);
+                toggleComponent.setValue(!!globalValue);
 
                 this.applySettingsUpdate({
                   $unset: ['move-dates'],
@@ -1242,7 +1248,7 @@ export class SettingsManager {
               .setTooltip(t('Reset to default'))
               .onClick(() => {
                 const [, globalValue] = this.getSetting('move-task-metadata', local);
-                toggleComponent.setValue((globalValue as boolean) ?? true);
+                toggleComponent.setValue(!!globalValue);
 
                 this.applySettingsUpdate({
                   $unset: ['move-task-metadata'],
@@ -1322,7 +1328,7 @@ export class SettingsManager {
             .setTooltip(t('Reset to default'))
             .onClick(() => {
               const [, globalValue] = this.getSetting('show-add-list', local);
-              toggleComponent.setValue(!!globalValue);
+              toggleComponent.setValue((globalValue as boolean) ?? true);
 
               this.applySettingsUpdate({
                 $unset: ['show-add-list'],
@@ -1362,7 +1368,7 @@ export class SettingsManager {
             .setTooltip(t('Reset to default'))
             .onClick(() => {
               const [, globalValue] = this.getSetting('show-archive-all', local);
-              toggleComponent.setValue(!!globalValue);
+              toggleComponent.setValue((globalValue as boolean) ?? true);
 
               this.applySettingsUpdate({
                 $unset: ['show-archive-all'],
@@ -1402,7 +1408,7 @@ export class SettingsManager {
             .setTooltip(t('Reset to default'))
             .onClick(() => {
               const [, globalValue] = this.getSetting('show-view-as-markdown', local);
-              toggleComponent.setValue(!!globalValue);
+              toggleComponent.setValue((globalValue as boolean) ?? true);
 
               this.applySettingsUpdate({
                 $unset: ['show-view-as-markdown'],
@@ -1442,7 +1448,7 @@ export class SettingsManager {
             .setTooltip(t('Reset to default'))
             .onClick(() => {
               const [, globalValue] = this.getSetting('show-board-settings', local);
-              toggleComponent.setValue(!!globalValue);
+              toggleComponent.setValue((globalValue as boolean) ?? true);
 
               this.applySettingsUpdate({
                 $unset: ['show-board-settings'],
@@ -1482,7 +1488,7 @@ export class SettingsManager {
             .setTooltip(t('Reset to default'))
             .onClick(() => {
               const [, globalValue] = this.getSetting('show-search', local);
-              toggleComponent.setValue(!!globalValue);
+              toggleComponent.setValue((globalValue as boolean) ?? true);
 
               this.applySettingsUpdate({
                 $unset: ['show-search'],
@@ -1522,7 +1528,7 @@ export class SettingsManager {
             .setTooltip(t('Reset to default'))
             .onClick(() => {
               const [, globalValue] = this.getSetting('show-set-view', local);
-              toggleComponent.setValue(!!globalValue);
+              toggleComponent.setValue((globalValue as boolean) ?? true);
 
               this.applySettingsUpdate({
                 $unset: ['show-set-view'],

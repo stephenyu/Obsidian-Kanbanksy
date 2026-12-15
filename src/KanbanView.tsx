@@ -343,17 +343,21 @@ export class KanbanView extends TextFileView implements HoverParent {
     new SettingsModal(
       this,
       {
-        onSettingsChange: (settings) => {
-          const updatedBoard = update(board, {
-            data: {
-              settings: {
-                $set: settings,
+        onSettingsChange: (_, changes) => {
+          // The board may have changed since the dialog opened, so only what was changed
+          // here is applied to it. Save to disk, compute text of new board
+          stateManager.setState((board) =>
+            update(board, {
+              data: {
+                settings: {
+                  $set: changes.reduce(
+                    (settings, change) => update(settings, change),
+                    board.data.settings
+                  ),
+                },
               },
-            },
-          });
-
-          // Save to disk, compute text of new board
-          stateManager.setState(updatedBoard);
+            })
+          );
         },
       },
       board.data.settings

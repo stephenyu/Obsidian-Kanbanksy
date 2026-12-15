@@ -329,19 +329,28 @@ describe('settings', function () {
       await expectFile(path, file({ todo: card, settings: {} }));
     });
 
-    knownFailure('T15', 'reset leaves a header button toggle showing on', async (bug) => {
-      await open(file({ settings: { 'show-search': false } }));
+    it('S04 reset shows every header button toggle on again', async function () {
+      const toggles = {
+        'Add a list': 'show-add-list',
+        'Archive completed cards': 'show-archive-all',
+        'Open as markdown': 'show-view-as-markdown',
+        'Open board settings': 'show-board-settings',
+        'Search...': 'show-search',
+        'Board view': 'show-set-view',
+      };
+      const off = Object.fromEntries(Object.values(toggles).map((key) => [key, false]));
+      await open(file({ settings: off }));
       await headerButton('Search...').waitForExist({ reverse: true });
       await openBoardSettings();
-      await resetSetting('Search...');
-      // The setting itself is reset: the key is gone and the button is back
+      for (const name of Object.keys(toggles)) {
+        await resetSetting(name);
+        assert.equal(await toggleIsOn(name), true, name);
+      }
       await headerButton('Search...').waitForExist();
       await expectFile(path, file({ settings: {} }));
-      const on = await toggleIsOn('Search...');
-      await bug(() => assert.equal(on, true));
     });
 
-    knownFailure('T15', 'reset leaves "Move dates" showing off', async (bug) => {
+    it('S04 reset shows "Move dates" off again', async function () {
       const card = ['- [ ] Water the plants @{2030-03-01}'];
       await open(file({ todo: card, settings: { 'move-dates': true } }));
       await expectCount(footerDate, 1);
@@ -349,8 +358,15 @@ describe('settings', function () {
       await resetSetting('Move dates to card footer');
       await expectCount(footerDate, 0);
       await expectFile(path, file({ todo: card, settings: {} }));
-      const on = await toggleIsOn('Move dates to card footer');
-      await bug(() => assert.equal(on, false));
+      assert.equal(await toggleIsOn('Move dates to card footer'), false);
+    });
+
+    it('S04 reset shows "Move task data" off again', async function () {
+      await open(file({ settings: { 'move-task-metadata': true } }));
+      await openBoardSettings();
+      await resetSetting('Move task data to card footer');
+      await expectFile(path, file({ settings: {} }));
+      assert.equal(await toggleIsOn('Move task data to card footer'), false);
     });
 
     it('S05 applies a setting from the frontmatter and moves it to the settings block', async function () {
@@ -409,38 +425,43 @@ describe('settings', function () {
       assert.ok(after.includes('- [ ] Added on the phone'), after);
     });
 
-    knownFailure(
-      'T15',
-      'a change in the board dialog keeps cards that arrived while it was open',
-      async (bug) => {
-        await openBoard(path);
-        await openBoardSettings();
-        const synced = file({ todo: [...todo, '- [ ] Added on the phone'] });
-        await writeVaultFile(path, synced);
-        // The board behind the dialog shows the new card before anything is changed
-        await expectTexts(cardText, [
-          'Water the plants',
-          'Sharpen the pencils',
-          'Added on the phone',
-          'Oil the gate hinge',
-        ]);
-        await changeSetting('Display card checkbox', true);
-        await closeBoardSettings();
-        const after = await waitForChange(path, synced);
-        assert.ok(after.includes('"show-checkboxes":true'), after);
-        await bug(() =>
-          assert.equal(
-            after,
-            file({
-              todo: [...todo, '- [ ] Added on the phone'],
-              settings: { 'show-checkboxes': true },
-            })
-          )
-        );
-      }
-    );
+    it('S02 a change in the board dialog keeps cards that arrived while it was open', async function () {
+      await openBoard(path);
+      await openBoardSettings();
+      const synced = file({ todo: [...todo, '- [ ] Added on the phone'] });
+      await writeVaultFile(path, synced);
+      // The board behind the dialog shows the new card before anything is changed
+      await expectTexts(cardText, [
+        'Water the plants',
+        'Sharpen the pencils',
+        'Added on the phone',
+        'Oil the gate hinge',
+      ]);
+      await changeSetting('Display card checkbox', true);
+      await closeBoardSettings();
+      const after = await waitForChange(path, synced);
+      assert.ok(after.includes('"show-checkboxes":true'), after);
+      assert.equal(
+        after,
+        file({
+          todo: [...todo, '- [ ] Added on the phone'],
+          settings: { 'show-checkboxes': true },
+        })
+      );
+    });
 
-    knownFailure('T15', 'keeps both of two board settings changed within a second', async (bug) => {
+    it('S02 a change in the board dialog keeps a setting that arrived while it was open', async function () {
+      await openBoard(path);
+      await openBoardSettings();
+      const synced = file({ settings: { 'lane-width': 400 } });
+      await writeVaultFile(path, synced);
+      await expectStyle('.kanban-plugin__lane-wrapper', 'width', '400px');
+      await changeSetting('Display card checkbox', true);
+      await closeBoardSettings();
+      await expectFile(path, file({ settings: { 'lane-width': 400, 'show-checkboxes': true } }));
+    });
+
+    it('S02 keeps both of two board settings changed within a second', async function () {
       await openBoard(path);
       await openBoardSettings();
       await setting('Display card checkbox').$('.checkbox-container').click();
@@ -449,30 +470,19 @@ describe('settings', function () {
       await closeBoardSettings();
       const after = await waitForChange(path, file());
       assert.ok(after.includes('"hide-card-count":true'), after);
-      await bug(() =>
-        assert.equal(
-          after,
-          file({ settings: { 'show-checkboxes': true, 'hide-card-count': true } })
-        )
-      );
+      assert.equal(after, file({ settings: { 'show-checkboxes': true, 'hide-card-count': true } }));
     });
 
-    knownFailure(
-      'T15',
-      'keeps both of two global settings changed within a second',
-      async (bug) => {
-        await openGlobalSettings();
-        await setting('Display card checkbox').$('.checkbox-container').click();
-        await setting('Hide card counts in list titles').$('.checkbox-container').click();
-        await browser.pause(1500);
-        await closeGlobalSettings();
-        const data = await pluginData();
-        assert.equal(data['hide-card-count'], true);
-        await bug(() =>
-          assert.deepEqual(data, { 'show-checkboxes': true, 'hide-card-count': true })
-        );
-      }
-    );
+    it('S01 keeps both of two global settings changed within a second', async function () {
+      await openGlobalSettings();
+      await setting('Display card checkbox').$('.checkbox-container').click();
+      await setting('Hide card counts in list titles').$('.checkbox-container').click();
+      await browser.pause(1500);
+      await closeGlobalSettings();
+      const data = await pluginData();
+      assert.equal(data['hide-card-count'], true);
+      assert.deepEqual(data, { 'show-checkboxes': true, 'hide-card-count': true });
+    });
   });
 
   describe('views and layout', function () {
