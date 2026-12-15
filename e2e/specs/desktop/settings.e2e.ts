@@ -393,7 +393,7 @@ describe('settings', function () {
       );
     });
 
-    knownFailure('T12', 'keeps a card that sync brings together with a setting', async (bug) => {
+    it('S06 keeps a card that sync brings together with a setting', async function () {
       const card = ['- [ ] Buy twine #garden'];
       const colors = [{ tagKey: '#garden', color: 'red', backgroundColor: 'blue' }];
       await open(file({ todo: card }));
@@ -406,7 +406,7 @@ describe('settings', function () {
       await addCard(1, 'Later');
       const after = await waitForChange(path, synced);
       assert.ok(after.includes('- [x] Later'), after);
-      await bug(() => assert.ok(after.includes('- [ ] Added on the phone'), after));
+      assert.ok(after.includes('- [ ] Added on the phone'), after);
     });
 
     knownFailure(

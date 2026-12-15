@@ -262,7 +262,7 @@ describe('when the file changes elsewhere while the board is open', () => {
     ['the date trigger', { 'date-trigger': '!' }],
     ['the tag colours', { 'tag-colors': [{ ...tagColors[0], color: '#000' }] }],
   ] as const) {
-    it.fails(`T12: keeps a new card that arrives with a change to ${name}`, async () => {
+    it(`T12: keeps a new card that arrives with a change to ${name}`, async () => {
       const b = await changed(value);
 
       expect(b.cards()).toEqual(['a', 'From the phone']);

@@ -157,13 +157,9 @@ export class StateManager {
         !this.hasError() &&
         shouldRefreshBoard(oldSettings, newSettings)
       ) {
-        this.state = update(this.state, {
-          data: {
-            settings: {
-              $set: newSettings,
-            },
-          },
-        });
+        // Reparse the new board: a file read brings its own cards along with the settings.
+        // Its settings have to be compiled first, as the parser reads them
+        this.state = newState;
         this.compileSettings();
         this.state = this.parser.reparseBoard();
       } else {
