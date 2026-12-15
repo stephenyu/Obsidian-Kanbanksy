@@ -36,6 +36,15 @@ export interface BoardModifiers {
   duplicateEntity: (path: Path) => void;
 }
 
+// Adds cards to the end of the archive (oldest first) and drops the oldest ones past the limit,
+// in the same step, so no state with an over-full archive is ever saved. -1 or no limit keeps all
+function appendToArchive(stateManager: StateManager, archive: Item[], items: Item[]) {
+  const all = [...archive, ...items];
+  const max = stateManager.getSetting('max-archive-size');
+
+  return typeof max === 'number' && max >= 0 ? all.slice(Math.max(0, all.length - max)) : all;
+}
+
 export function getBoardModifiers(view: KanbanView, stateManager: StateManager): BoardModifiers {
   const appendArchiveDate = (item: Item) => {
     const archiveDateFormat = stateManager.getSetting('archive-date-format');
@@ -153,11 +162,12 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
           return update<Board>(removeEntity(boardData, path), {
             data: {
               settings: { 'list-collapse': { $set: op(collapseState) } },
-              // Oldest first: the size limit drops cards from the front
               archive: {
-                $push: stateManager.getSetting('archive-with-date')
-                  ? items.map(appendArchiveDate)
-                  : items,
+                $set: appendToArchive(
+                  stateManager,
+                  boardData.data.archive,
+                  stateManager.getSetting('archive-with-date') ? items.map(appendArchiveDate) : items
+                ),
               },
             },
           });
@@ -182,11 +192,14 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
             }),
             {
               data: {
-                // Oldest first: the size limit drops cards from the front
                 archive: {
-                  $push: stateManager.getSetting('archive-with-date')
-                    ? items.map(appendArchiveDate)
-                    : items,
+                  $set: appendToArchive(
+                    stateManager,
+                    boardData.data.archive,
+                    stateManager.getSetting('archive-with-date')
+                      ? items.map(appendArchiveDate)
+                      : items
+                  ),
                 },
               },
             }
