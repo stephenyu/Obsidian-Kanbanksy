@@ -1,6 +1,6 @@
 import { Extension as FromMarkdownExtension, Token } from 'mdast-util-from-markdown';
 import { markdownLineEnding, markdownSpace } from 'micromark-util-character';
-import { Effects, Extension, State } from 'micromark-util-types';
+import { Effects, Extension, State, TokenizeContext } from 'micromark-util-types';
 
 import { getSelf } from './helpers';
 
@@ -8,13 +8,17 @@ export function blockidExtension(): Extension {
   const name = 'blockid';
   const startMarker = '^';
 
-  function tokenize(effects: Effects, ok: State, nok: State) {
+  function tokenize(this: TokenizeContext, effects: Effects, ok: State, nok: State) {
     let data = false;
+    // A block id follows a space or starts the line. r^2 is text
+    const previous = this.previous;
+    const afterSpace = previous === null || markdownSpace(previous) || markdownLineEnding(previous);
     let startMarkerCursor = 0;
 
     return start;
 
     function start(code: number) {
+      if (!afterSpace) return nok(code);
       if (code !== startMarker.charCodeAt(startMarkerCursor)) return nok(code);
 
       effects.enter(name as any);
@@ -58,6 +62,9 @@ export function blockidExtension(): Extension {
 
         return ok(code);
       }
+
+      // Obsidian block ids are letters, digits and dashes
+      if (!/[a-zA-Z0-9-]/.test(String.fromCharCode(code))) return nok(code);
 
       data = true;
       effects.consume(code);

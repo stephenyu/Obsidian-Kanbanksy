@@ -68,8 +68,20 @@ export function listItemToItemData(stateManager: StateManager, md: string, item:
 
   let itemContent = getStringFromBoundary(md, itemBoundary);
 
-  // Handle empty task
-  if (itemContent === '[' + (item.checked ? item.checkChar : ' ') + ']') {
+  let checked = item.checked;
+  let checkChar = item.checkChar;
+
+  // Handle empty task. Markdown does not read "- [x]" with no text as a task, so the box
+  // is in the text then
+  const emptyTask = itemContent.match(/^\[(.)\]$/);
+  if (
+    emptyTask &&
+    (item.checked == null || itemContent === '[' + (checked ? checkChar : ' ') + ']')
+  ) {
+    if (item.checked == null) {
+      checked = emptyTask[1] !== ' ';
+      checkChar = emptyTask[1];
+    }
     itemContent = '';
   }
 
@@ -107,8 +119,8 @@ export function listItemToItemData(stateManager: StateManager, md: string, item:
       fileMetadata: undefined,
       fileMetadataOrder: undefined,
     },
-    checked: item.checked,
-    checkChar: item.checked ? item.checkChar || ' ' : ' ',
+    checked,
+    checkChar: checked ? checkChar || ' ' : ' ',
   };
 
   visit(
@@ -268,6 +280,7 @@ export function astToUnhydratedBoard(
   const lanes: Lane[] = [];
   const archive: Item[] = [];
   const used: ContentBoundary[] = [];
+  let hasEmptyArchive = false;
   const use = (node: Content | Root) =>
     used.push({ start: node.position.start.offset, end: node.position.end.offset });
 
@@ -279,6 +292,8 @@ export function astToUnhydratedBoard(
       const isArchive = isArchiveLane(child, root.children, index);
       const headingBoundary = getNodeContentBoundary(child as Parent);
       const title = getStringFromBoundary(md, headingBoundary);
+      const lastChild = (child as Parent).children.last() as any;
+      const blockId = lastChild?.type === 'blockid' ? (lastChild.value as string) : undefined;
 
       let shouldMarkItemsComplete = false;
 
@@ -320,6 +335,12 @@ export function astToUnhydratedBoard(
         return;
       }
 
+      if (isArchive) {
+        // An archive heading with no cards. It is written back as it was
+        hasEmptyArchive = true;
+        return;
+      }
+
       if (!list) {
         lanes.push({
           ...LaneTemplate,
@@ -327,6 +348,7 @@ export function astToUnhydratedBoard(
           id: generateInstanceId(),
           data: {
             ...parseLaneTitle(title),
+            ...(blockId ? { blockId } : {}),
             shouldMarkItemsComplete,
           },
         });
@@ -344,6 +366,7 @@ export function astToUnhydratedBoard(
           id: generateInstanceId(),
           data: {
             ...parseLaneTitle(title),
+            ...(blockId ? { blockId } : {}),
             shouldMarkItemsComplete,
           },
         });
@@ -365,6 +388,7 @@ export function astToUnhydratedBoard(
       isSearching: false,
       errors: [],
       dropped: findDroppedText(md, used),
+      ...(hasEmptyArchive ? { hasEmptyArchive } : {}),
     },
   };
 }
@@ -444,7 +468,10 @@ function itemToMd(item: Item) {
 function laneToMd(lane: Lane) {
   const lines: string[] = [];
 
-  lines.push(`## ${replaceNewLines(laneTitleWithMaxItems(lane.data.title, lane.data.maxItems))}`);
+  const blockId = lane.data.blockId ? ` ^${lane.data.blockId}` : '';
+  lines.push(
+    `## ${replaceNewLines(laneTitleWithMaxItems(lane.data.title, lane.data.maxItems))}${blockId}`
+  );
 
   lines.push('');
 
@@ -463,7 +490,11 @@ function laneToMd(lane: Lane) {
   return lines.join('\n');
 }
 
-function archiveToMd(archive: Item[]) {
+function archiveToMd(archive: Item[], hasEmptyArchive?: boolean) {
+  if (!archive.length && hasEmptyArchive) {
+    return [archiveString, '', `## ${t('Archive')}`, '', ''].join('\n');
+  }
+
   if (archive.length) {
     const lines: string[] = [archiveString, '', `## ${t('Archive')}`, ''];
 
@@ -484,5 +515,10 @@ export function boardToMd(board: Board) {
 
   const frontmatter = ['---', '', stringifyYaml(board.data.frontmatter), '---', '', ''].join('\n');
 
-  return frontmatter + lanes + archiveToMd(board.data.archive) + settingsToCodeblock(board);
+  return (
+    frontmatter +
+    lanes +
+    archiveToMd(board.data.archive, board.data.hasEmptyArchive) +
+    settingsToCodeblock(board)
+  );
 }

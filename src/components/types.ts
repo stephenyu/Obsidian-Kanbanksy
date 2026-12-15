@@ -17,6 +17,7 @@ export interface LaneData {
   shouldMarkItemsComplete?: boolean;
   title: string;
   maxItems?: number;
+  blockId?: string;
   dom?: HTMLDivElement;
   forceEditMode?: boolean;
   sorted?: LaneSort | string;
@@ -108,6 +109,8 @@ export interface BoardData {
   errors: ErrorReport[];
   // Set when the file has text the board would lose. The board is not saved while it is
   dropped?: DroppedText[];
+  // The file has an Archive heading with no cards under it
+  hasEmptyArchive?: boolean;
 }
 
 export type Item = Nestable<ItemData>;

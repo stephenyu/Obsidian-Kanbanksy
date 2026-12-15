@@ -324,12 +324,12 @@ describe('other losses', () => {
   ];
 
   for (const [name, md] of cases) {
-    it.fails(`no task: keeps ${name}`, async () => {
+    it(`no task: keeps ${name}`, async () => {
       expect(await saved(md)).toBe(md);
     });
   }
 
-  it.fails('no task: opens a board that embeds a missing note', async () => {
+  it('no task: opens a board that embeds a missing note', async () => {
     const b = await openBoard(board(list('Todo', '- [ ] ![plan](Missing.md)')));
 
     expect(b.errors()).toEqual([]);
