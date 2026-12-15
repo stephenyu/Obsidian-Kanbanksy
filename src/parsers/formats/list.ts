@@ -9,6 +9,7 @@ import { generateInstanceId } from 'src/components/helpers';
 import {
   Board,
   BoardTemplate,
+  DroppedText,
   Item,
   ItemData,
   ItemTemplate,
@@ -17,10 +18,10 @@ import {
 } from 'src/components/types';
 import { laneTitleWithMaxItems } from 'src/helpers';
 import { defaultSort } from 'src/helpers/util';
-import { t } from 'src/lang/helpers';
+import { inEveryLanguage } from 'src/lang/helpers';
 import { visit } from 'unist-util-visit';
 
-import { archiveString, completeString, settingsToCodeblock } from '../common';
+import { archiveHeading, archiveString, completeString, settingsToCodeblock } from '../common';
 import { DateNode, FileNode, TimeNode, ValueNode } from '../extensions/types';
 import {
   ContentBoundary,
@@ -42,7 +43,7 @@ import {
   replaceBrs,
   replaceNewLines,
 } from '../helpers/parser';
-import { parseFragment } from '../parseMarkdown';
+import { findSettingsBlock, parseFragment } from '../parseMarkdown';
 
 interface TaskItem extends ListItem {
   checkChar?: string;
@@ -67,8 +68,20 @@ export function listItemToItemData(stateManager: StateManager, md: string, item:
 
   let itemContent = getStringFromBoundary(md, itemBoundary);
 
-  // Handle empty task
-  if (itemContent === '[' + (item.checked ? item.checkChar : ' ') + ']') {
+  let checked = item.checked;
+  let checkChar = item.checkChar;
+
+  // Handle empty task. Markdown does not read "- [x]" with no text as a task, so the box
+  // is in the text then
+  const emptyTask = itemContent.match(/^\[(.)\]$/);
+  if (
+    emptyTask &&
+    (item.checked == null || itemContent === '[' + (checked ? checkChar : ' ') + ']')
+  ) {
+    if (item.checked == null) {
+      checked = emptyTask[1] !== ' ';
+      checkChar = emptyTask[1];
+    }
     itemContent = '';
   }
 
@@ -106,8 +119,8 @@ export function listItemToItemData(stateManager: StateManager, md: string, item:
       fileMetadata: undefined,
       fileMetadataOrder: undefined,
     },
-    checked: item.checked,
-    checkChar: item.checked ? item.checkChar || ' ' : ' ',
+    checked,
+    checkChar: checked ? checkChar || ' ' : ' ',
   };
 
   visit(
@@ -227,14 +240,37 @@ export function listItemToItemData(stateManager: StateManager, md: string, item:
   return itemData;
 }
 
+const archiveWords = inEveryLanguage('Archive');
+const completeWords = inEveryLanguage('Complete');
+
 function isArchiveLane(child: Content, children: Content[], currentIndex: number) {
-  if (child.type !== 'heading' || toString(child, { includeImageAlt: false }) !== t('Archive')) {
+  if (child.type !== 'heading' || !archiveWords.has(toString(child, { includeImageAlt: false }))) {
     return false;
   }
 
   const prev = getPrevSibling(children, currentIndex);
 
   return prev && prev.type === 'thematicBreak';
+}
+
+// The text of the file that no list, card, archive or setting was made from. Saving the
+// board writes only those, so anything here would be deleted
+export function findDroppedText(md: string, used: ContentBoundary[]): DroppedText[] {
+  const left = md.split('');
+
+  for (const { start, end } of used) {
+    for (let i = start; i < end; i++) if (left[i] !== '\n') left[i] = ' ';
+  }
+
+  const dropped: DroppedText[] = [];
+  left
+    .join('')
+    .split('\n')
+    .forEach((line, i) => {
+      if (line.trim()) dropped.push({ line: i + 1, text: line.trim() });
+    });
+
+  return dropped;
 }
 
 export function astToUnhydratedBoard(
@@ -246,13 +282,25 @@ export function astToUnhydratedBoard(
 ): Board {
   const lanes: Lane[] = [];
   const archive: Item[] = [];
+  const used: ContentBoundary[] = [];
+  let hasEmptyArchive = false;
+  const use = (node: Content | Root) =>
+    used.push({ start: node.position.start.offset, end: node.position.end.offset });
+
   root.children.forEach((child, index) => {
+    if (child.type === 'yaml') use(child);
+
     if (child.type === 'heading') {
+      use(child);
       const isArchive = isArchiveLane(child, root.children, index);
       const headingBoundary = getNodeContentBoundary(child as Parent);
       const title = getStringFromBoundary(md, headingBoundary);
+      const lastChild = (child as Parent).children.last() as any;
+      const blockId = lastChild?.type === 'blockid' ? (lastChild.value as string) : undefined;
 
       let shouldMarkItemsComplete = false;
+
+      if (isArchive) use(root.children[index - 1]);
 
       const list = getNextOfType(root.children, index, 'list', (child) => {
         if (child.type === 'heading') return false;
@@ -264,14 +312,17 @@ export function astToUnhydratedBoard(
             return false;
           }
 
-          if (childStr === t('Complete')) {
+          if (completeWords.has(childStr)) {
             shouldMarkItemsComplete = true;
+            use(child);
             return true;
           }
         }
 
         return true;
       });
+
+      if (list) use(list);
 
       if (isArchive && list) {
         archive.push(
@@ -287,6 +338,12 @@ export function astToUnhydratedBoard(
         return;
       }
 
+      if (isArchive) {
+        // An archive heading with no cards. It is written back as it was
+        hasEmptyArchive = true;
+        return;
+      }
+
       if (!list) {
         lanes.push({
           ...LaneTemplate,
@@ -294,6 +351,7 @@ export function astToUnhydratedBoard(
           id: generateInstanceId(),
           data: {
             ...parseLaneTitle(title),
+            ...(blockId ? { blockId } : {}),
             shouldMarkItemsComplete,
           },
         });
@@ -311,12 +369,16 @@ export function astToUnhydratedBoard(
           id: generateInstanceId(),
           data: {
             ...parseLaneTitle(title),
+            ...(blockId ? { blockId } : {}),
             shouldMarkItemsComplete,
           },
         });
       }
     }
   });
+
+  const settingsRange = findSettingsBlock(md);
+  if (settingsRange) used.push(settingsRange);
 
   return {
     ...BoardTemplate,
@@ -328,6 +390,8 @@ export function astToUnhydratedBoard(
       archive,
       isSearching: false,
       errors: [],
+      dropped: findDroppedText(md, used),
+      ...(hasEmptyArchive ? { hasEmptyArchive } : {}),
     },
   };
 }
@@ -407,7 +471,10 @@ function itemToMd(item: Item) {
 function laneToMd(lane: Lane) {
   const lines: string[] = [];
 
-  lines.push(`## ${replaceNewLines(laneTitleWithMaxItems(lane.data.title, lane.data.maxItems))}`);
+  const blockId = lane.data.blockId ? ` ^${lane.data.blockId}` : '';
+  lines.push(
+    `## ${replaceNewLines(laneTitleWithMaxItems(lane.data.title, lane.data.maxItems))}${blockId}`
+  );
 
   lines.push('');
 
@@ -426,9 +493,13 @@ function laneToMd(lane: Lane) {
   return lines.join('\n');
 }
 
-function archiveToMd(archive: Item[]) {
+function archiveToMd(archive: Item[], hasEmptyArchive?: boolean) {
+  if (!archive.length && hasEmptyArchive) {
+    return [archiveString, '', `## ${archiveHeading}`, '', ''].join('\n');
+  }
+
   if (archive.length) {
-    const lines: string[] = [archiveString, '', `## ${t('Archive')}`, ''];
+    const lines: string[] = [archiveString, '', `## ${archiveHeading}`, ''];
 
     archive.forEach((item) => {
       lines.push(itemToMd(item));
@@ -447,5 +518,10 @@ export function boardToMd(board: Board) {
 
   const frontmatter = ['---', '', stringifyYaml(board.data.frontmatter), '---', '', ''].join('\n');
 
-  return frontmatter + lanes + archiveToMd(board.data.archive) + settingsToCodeblock(board);
+  return (
+    frontmatter +
+    lanes +
+    archiveToMd(board.data.archive, board.data.hasEmptyArchive) +
+    settingsToCodeblock(board)
+  );
 }

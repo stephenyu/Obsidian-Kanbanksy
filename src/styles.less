@@ -1782,3 +1782,19 @@ body:not(.native-scrollbars) .kanban-plugin__scroll-container::-webkit-scrollbar
     background-color: var(--date-background-color, rgba(var(--mono-rgb-100), 0.05));
   }
 }
+
+.kanban-plugin__blocked {
+  flex: 0 0 auto;
+  margin: var(--size-4-2);
+  padding: var(--size-4-2) var(--size-4-3);
+  border: 1px solid var(--background-modifier-error);
+  border-radius: var(--radius-m);
+  background-color: rgba(var(--background-modifier-error-rgb), 0.15);
+}
+
+.kanban-plugin__blocked-text {
+  margin: var(--size-4-1) 0 var(--size-4-2);
+  font-family: var(--font-monospace);
+  font-size: var(--font-smaller);
+  overflow-wrap: anywhere;
+}

@@ -180,7 +180,7 @@ describe('text the board does not show', () => {
   ];
 
   for (const [name, md] of cases) {
-    it.fails(`T9: keeps ${name}`, async () => {
+    it(`T9: keeps ${name}`, async () => {
       const b = await openBoard(md);
       b.save();
 
@@ -189,12 +189,49 @@ describe('text the board does not show', () => {
   }
 
   // The same note also stops the settings above it from being read
-  it.fails('T9: keeps the settings when a note follows them', async () => {
+  it('T9: keeps the settings when a note follows them', async () => {
     const md = board(todo, { 'lane-width': 300 }) + '\n\nAsk Sam first.';
     const b = await openBoard(md);
     b.save();
 
-    expect(b.disk()).toContain('"lane-width":300');
+    expect(b.board().data.settings['lane-width']).toBe(300);
+    expect(b.disk()).toBe(md);
+  });
+
+  it('T9: names the text it would delete, with its line', async () => {
+    const b = await openBoard(board(list('Todo', '- [ ] a', '', 'Ask Sam first.')));
+
+    expect(b.board().data.dropped).toEqual([{ line: 11, text: 'Ask Sam first.' }]);
+    expect(b.cards()).toEqual(['a']);
+  });
+
+  it('T9: does not write the changes made on a blocked board', async () => {
+    const md = board(list('Todo', '- [ ] a', '', 'Ask Sam first.'));
+    const b = await openBoard(md);
+    b.addList('Later');
+
+    expect(b.lanes()).toEqual(['Todo', 'Later']);
+    expect(b.disk()).toBe(md);
+  });
+
+  it('T9: saves again once the file is fixed elsewhere', async () => {
+    const b = await openBoard(board(list('Todo', '- [ ] a', '', 'Ask Sam first.')));
+    await b.changeOnDisk(board(list('Todo', '- [ ] a')));
+
+    expect(b.board().data.dropped).toEqual([]);
+    b.addList('Later');
+    expect(b.disk()).toContain('## Later');
+  });
+
+  it('T9: blocks a board that gains a note elsewhere', async () => {
+    const clean = board(list('Todo', '- [ ] a'));
+    const noted = board(list('Todo', '- [ ] a', '', 'Ask Sam first.'));
+    const b = await openBoard(clean);
+    await b.changeOnDisk(noted);
+    b.addList('Later');
+
+    expect(b.board().data.dropped).toHaveLength(1);
+    expect(b.disk()).toBe(noted);
   });
 });
 
@@ -210,7 +247,7 @@ describe('markers written by a device in another language', () => {
   ];
 
   for (const [language, complete, archived] of markers) {
-    it.fails(`T10: reads ${language} markers and writes English ones`, async () => {
+    it(`T10: reads ${language} markers and writes English ones`, async () => {
       const english = board(list('Done', '**Complete**', '- [x] a') + archive('- [x] b'), {});
       const b = await openBoard(
         english.replace('**Complete**', `**${complete}**`).replace('## Archive', `## ${archived}`)
@@ -287,12 +324,12 @@ describe('other losses', () => {
   ];
 
   for (const [name, md] of cases) {
-    it.fails(`no task: keeps ${name}`, async () => {
+    it(`no task: keeps ${name}`, async () => {
       expect(await saved(md)).toBe(md);
     });
   }
 
-  it.fails('no task: opens a board that embeds a missing note', async () => {
+  it('no task: opens a board that embeds a missing note', async () => {
     const b = await openBoard(board(list('Todo', '- [ ] ![plan](Missing.md)')));
 
     expect(b.errors()).toEqual([]);

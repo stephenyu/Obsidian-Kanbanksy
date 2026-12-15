@@ -105,8 +105,13 @@ export class StateManager {
     }
   }
 
+  // The file has text the board does not show, so saving would delete it
+  isBlocked(): boolean {
+    return !!this.state?.data?.dropped?.length;
+  }
+
   saveToDisk() {
-    if (this.hasError() || this.isEmptyRead()) {
+    if (this.hasError() || this.isEmptyRead() || this.isBlocked()) {
       return;
     }
 
@@ -325,6 +330,7 @@ export class StateManager {
         frontmatter: {},
         isSearching: false,
         errors: [],
+        dropped: [],
       },
     };
 

@@ -27,8 +27,13 @@ export function replaceNewLines(str: string) {
   return str.trim().replace(/(?:\r\n|\n)/g, '<br>');
 }
 
+// A <br> in a code span is text, not a line break
 export function replaceBrs(str: string) {
-  return str.replace(/<br>/g, '\n').trim();
+  return str
+    .split(/((`+)[^`][\s\S]*?\2(?!`))/g)
+    .map((part, i) => (i % 3 === 0 ? part.replace(/<br>/g, '\n') : i % 3 === 1 ? part : ''))
+    .join('')
+    .trim();
 }
 
 export function indentNewLines(str: string) {
@@ -61,7 +66,8 @@ export function parseLaneTitle(str: string) {
   str = replaceBrs(str);
 
   const match = str.match(/^(.*?)\s*\((\d+)\)$/);
-  if (match == null) return { title: str, maxItems: 0 };
+  // (0) is not a limit, so it stays in the title
+  if (match == null || Number(match[2]) === 0) return { title: str, maxItems: 0 };
 
   return { title: match[1], maxItems: Number(match[2]) };
 }

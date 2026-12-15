@@ -15,7 +15,7 @@ import {
   list,
   openBoard,
 } from '../../helpers/board';
-import { headerButton } from '../../helpers/boards';
+import { expectViewType, headerButton, seed } from '../../helpers/boards';
 import { knownFailure } from '../../helpers/knownFailure';
 import { keys, menuTitles, pickMenu, selectAll, type } from '../../helpers/ui';
 import { expectFile, expectUnchanged, readVaultFile } from '../../helpers/vault';
@@ -141,5 +141,18 @@ describe('mobile', function () {
     await expectCards([['Water the ferns\ntwice', 'Sharpen the pencils'], ['Oil the gate hinge']]);
     await expectFile(path, two(['- [ ] Water the ferns\n\ttwice', sharpen]));
     await expect(browser.$(submit)).not.toExist();
+  });
+
+  it('T9: shows a board that has text it does not show, and does not save it', async function () {
+    const noted = two().replace('## To do', 'Ask Sam first.\n\n## To do');
+    await seed('Noted.md', noted);
+    await openBoard('Noted.md');
+    const blocked = `${activeLeaf} .kanban-plugin__blocked`;
+    await expect(browser.$(blocked)).toBeDisplayed();
+    await expectCards([['Water the plants', 'Sharpen the pencils'], ['Oil the gate hinge']]);
+    await screenshot('boards-mobile-blocked');
+    await expectUnchanged('Noted.md', noted);
+    await browser.$(`${blocked} button`).click();
+    await expectViewType('markdown');
   });
 });

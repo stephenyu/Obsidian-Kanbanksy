@@ -4,7 +4,7 @@ import { StateManager } from 'src/StateManager';
 import { anyToString } from 'src/components/Item/MetadataTable';
 import { Board, FileMetadata, Item } from 'src/components/types';
 import { defaultSort } from 'src/helpers/util';
-import { t } from 'src/lang/helpers';
+import en from 'src/lang/locale/en';
 
 export const frontmatterKey = 'kanban-plugin';
 
@@ -20,7 +20,9 @@ export interface BaseFormat {
   reparseBoard(): Board;
 }
 
-export const completeString = `**${t('Complete')}**`;
+// Always written in English, whatever the language of the device. Every language is read
+export const completeString = `**${en.Complete}**`;
+export const archiveHeading = en.Archive;
 export const archiveString = '***';
 export const basicFrontmatter = ['---', '', `${frontmatterKey}: board`, '', '---', '', ''].join(
   '\n'

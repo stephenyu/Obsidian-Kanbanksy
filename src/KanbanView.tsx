@@ -364,6 +364,11 @@ export class KanbanView extends TextFileView implements HoverParent {
     ).open();
   }
 
+  openAsMarkdown() {
+    this.plugin.kanbanFileModes[(this.leaf as any).id || this.file.path] = 'markdown';
+    this.plugin.setMarkdownView(this.leaf);
+  }
+
   onPaneMenu(menu: Menu, source: string, callSuper: boolean = true) {
     if (source !== 'more-options') {
       super.onPaneMenu(menu, source);
@@ -376,10 +381,7 @@ export class KanbanView extends TextFileView implements HoverParent {
           .setTitle(t('Open as markdown'))
           .setIcon('lucide-file-text')
           .setSection('pane')
-          .onClick(() => {
-            this.plugin.kanbanFileModes[(this.leaf as any).id || this.file.path] = 'markdown';
-            this.plugin.setMarkdownView(this.leaf);
-          });
+          .onClick(() => this.openAsMarkdown());
       })
       .addItem((item) => {
         item
