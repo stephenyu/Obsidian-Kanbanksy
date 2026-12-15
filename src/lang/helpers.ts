@@ -19,7 +19,7 @@ import ro from './locale/ro';
 import ru from './locale/ru';
 import sq from './locale/sq';
 import tr from './locale/tr';
-import uk from './locale/tr';
+import uk from './locale/uk';
 import zhCN from './locale/zh-cn';
 import zhTW from './locale/zh-tw';
 
@@ -59,4 +59,15 @@ export function t(str: keyof typeof en): string {
   }
 
   return (locale && locale[str]) || en[str];
+}
+
+// A board file may have been written on a device in any language
+export function inEveryLanguage(str: keyof typeof en): Set<string> {
+  const words = new Set<string>([en[str]]);
+
+  for (const l of Object.values(localeMap)) {
+    if (l[str]) words.add(l[str]);
+  }
+
+  return words;
 }

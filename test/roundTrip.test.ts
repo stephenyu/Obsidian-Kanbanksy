@@ -247,7 +247,7 @@ describe('markers written by a device in another language', () => {
   ];
 
   for (const [language, complete, archived] of markers) {
-    it.fails(`T10: reads ${language} markers and writes English ones`, async () => {
+    it(`T10: reads ${language} markers and writes English ones`, async () => {
       const english = board(list('Done', '**Complete**', '- [x] a') + archive('- [x] b'), {});
       const b = await openBoard(
         english.replace('**Complete**', `**${complete}**`).replace('## Archive', `## ${archived}`)

@@ -18,10 +18,10 @@ import {
 } from 'src/components/types';
 import { laneTitleWithMaxItems } from 'src/helpers';
 import { defaultSort } from 'src/helpers/util';
-import { t } from 'src/lang/helpers';
+import { inEveryLanguage } from 'src/lang/helpers';
 import { visit } from 'unist-util-visit';
 
-import { archiveString, completeString, settingsToCodeblock } from '../common';
+import { archiveHeading, archiveString, completeString, settingsToCodeblock } from '../common';
 import { DateNode, FileNode, TimeNode, ValueNode } from '../extensions/types';
 import {
   ContentBoundary,
@@ -240,8 +240,11 @@ export function listItemToItemData(stateManager: StateManager, md: string, item:
   return itemData;
 }
 
+const archiveWords = inEveryLanguage('Archive');
+const completeWords = inEveryLanguage('Complete');
+
 function isArchiveLane(child: Content, children: Content[], currentIndex: number) {
-  if (child.type !== 'heading' || toString(child, { includeImageAlt: false }) !== t('Archive')) {
+  if (child.type !== 'heading' || !archiveWords.has(toString(child, { includeImageAlt: false }))) {
     return false;
   }
 
@@ -309,7 +312,7 @@ export function astToUnhydratedBoard(
             return false;
           }
 
-          if (childStr === t('Complete')) {
+          if (completeWords.has(childStr)) {
             shouldMarkItemsComplete = true;
             use(child);
             return true;
@@ -492,11 +495,11 @@ function laneToMd(lane: Lane) {
 
 function archiveToMd(archive: Item[], hasEmptyArchive?: boolean) {
   if (!archive.length && hasEmptyArchive) {
-    return [archiveString, '', `## ${t('Archive')}`, '', ''].join('\n');
+    return [archiveString, '', `## ${archiveHeading}`, '', ''].join('\n');
   }
 
   if (archive.length) {
-    const lines: string[] = [archiveString, '', `## ${t('Archive')}`, ''];
+    const lines: string[] = [archiveString, '', `## ${archiveHeading}`, ''];
 
     archive.forEach((item) => {
       lines.push(itemToMd(item));

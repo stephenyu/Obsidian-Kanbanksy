@@ -35,11 +35,11 @@ describe('on a German device', () => {
     expect(await read(german)).toEqual(expected);
   });
 
-  it.fails('T10: reads English markers', async () => {
+  it('T10: reads English markers', async () => {
     expect(await read(english)).toEqual(expected);
   });
 
-  it.fails('T10: writes English markers', async () => {
+  it('T10: writes English markers', async () => {
     const b = await openBoard(german);
 
     expect(b.save()).toBe(english);
