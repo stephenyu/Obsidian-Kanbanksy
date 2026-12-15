@@ -6,6 +6,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'preact/compat';
 import { RgbaStringColorPicker } from 'react-colorful';
@@ -48,6 +49,9 @@ export function ColorPickerInput({ color, setColor, defaultColor }: ColorPickerI
   const [localRGB, setLocalRGB] = useState(color || defaultColor);
   const [localHEX, setLocalHEX] = useState(color || defaultColor);
   const [isPickerVisible, setIsPickerVisible] = useState(false);
+  // The picker reports a change whenever its colour prop changes. While the user types
+  // that echo must not rewrite the text, so it is ignored until the picker is used.
+  const isTyping = useRef(false);
   const onChange = useCallback(
     (newColor: string) => {
       const normalized = colorToRgbaString(newColor || defaultColor);
@@ -78,13 +82,38 @@ export function ColorPickerInput({ color, setColor, defaultColor }: ColorPickerI
     <div ref={clickOutsideRef} className={c('color-picker-wrapper')}>
       {isPickerVisible && (
         <div className={c('color-picker')}>
-          <RgbaStringColorPicker color={localRGB} onChange={onChange} />
+          <div
+            onPointerDown={() => {
+              isTyping.current = false;
+            }}
+          >
+            <RgbaStringColorPicker
+              color={localRGB}
+              onChange={(newColor) => {
+                if (!isTyping.current) onChange(newColor);
+              }}
+            />
+          </div>
         </div>
       )}
       <input
         type="text"
         value={localHEX}
-        onChange={(e) => onChange((e.target as HTMLInputElement).value)}
+        onInput={(e) => {
+          // Keep what the user types; only a valid colour is applied, and it is tidied on blur
+          const text = (e.target as HTMLInputElement).value;
+          isTyping.current = true;
+          setLocalHEX(text);
+          const normalized = colorToRgbaString(text);
+          if (normalized) {
+            setLocalRGB(normalized.rgba);
+            setColor(normalized.rgba);
+          }
+        }}
+        onBlur={() => {
+          const normalized = colorToRgbaString(localHEX || defaultColor);
+          if (normalized) setLocalHEX(normalized.hexa);
+        }}
         onFocus={() => {
           setIsPickerVisible(true);
         }}

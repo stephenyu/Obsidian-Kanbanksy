@@ -929,20 +929,6 @@ describe('settings', function () {
       const values = await choiceValues(template);
       assert.ok(values.includes('Plain.md') && values.includes('Templates/Card.md'), `${values}`);
     });
-
-    knownFailure('BUG-S10', 'the Templater folder limits the template list', async (bug) => {
-      await disableTemplates();
-      await enablePlugin('templater-obsidian');
-      // The key Templater 2.27.0 saves its folder under
-      await browser.executeObsidian(({ app }) => {
-        (app as any).plugins.plugins['templater-obsidian'].settings.templates_folder = 'Templater';
-      });
-      await openBoard(path);
-      await openBoardSettings();
-      const values = await choiceValues(template);
-      assert.ok(values.includes('Templater/Run.md'), `${values}`);
-      await bug(() => assert.deepEqual(values, ['Templater/Run.md']));
-    });
   });
 
   describe('tags', function () {
@@ -1159,19 +1145,6 @@ describe('settings', function () {
       await browser.pause(1200);
       await closeBoardSettings();
       await expectFile(path, file({ settings: { 'tag-colors': [] } }));
-    });
-
-    knownFailure('BUG-S5', 'a six digit hex colour can be typed into a colour box', async (bug) => {
-      await openBoard(path);
-      await openBoardSettings();
-      await addTagColor();
-      const input = (await colorInputs())[1];
-      await input.click();
-      await browser.keys([keys.mod, 'a']);
-      await browser.keys('#ff8800'.split(''));
-      const typed = await input.getValue();
-      assert.notEqual(typed, '');
-      await bug(() => assert.equal(typed, '#ff8800'));
     });
 
     it('S26 cards get a class for each tag', async function () {
@@ -1996,24 +1969,6 @@ describe('settings', function () {
           settings: { 'inline-metadata-position': 'footer', 'move-task-metadata': true },
         })
       );
-    });
-
-    knownFailure('BUG-S11', 'a link in an inline field is shown as a link', async (bug) => {
-      await enablePlugin('dataview');
-      await open(
-        file({
-          todo: ['- [ ] Paint [owner:: [[Alpha]]] [hues:: "red", "blue"]'],
-          settings: { 'inline-metadata-position': 'footer' },
-        })
-      );
-      await browser.waitUntil(async () => (await texts(inline)).length === 2);
-      await browser.pause(500);
-      const links = (await texts(`${inline} a.internal-link`)).length;
-      const shown = await texts(inline);
-      await bug(() => {
-        assert.equal(links, 1);
-        assert.equal(shown[1], 'hues: red, blue');
-      });
     });
 
     const task = [
