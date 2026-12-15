@@ -253,6 +253,11 @@ export function diffApply(obj: Diffable, diff: Op[]) {
 
     if (thisOp === REMOVE && typeof lastProp === 'number') {
       Array.isArray(subObject) ? subObject.splice(lastProp, 1) : delete subObject[lastProp];
+    } else if (thisOp === REMOVE && isBoardSettingPath(thisPath)) {
+      // A setting the file no longer has (removed by sync, for example). Other keys of an
+      // object are kept, as the board adds some that the file does not hold. The walk above
+      // has copied `data` and `settings`, so the old state is not changed
+      delete subObject[lastProp];
     }
 
     if (thisOp === REPLACE || thisOp === ADD) {
@@ -261,6 +266,13 @@ export function diffApply(obj: Diffable, diff: Op[]) {
   }
 
   return obj;
+}
+
+// `data.settings.<key>` of a board: the only object key a remove op deletes
+function isBoardSettingPath(path: OpPath) {
+  return (
+    path.length === 3 && path[0] === 'data' && path[1] === 'settings' && typeof path[2] === 'string'
+  );
 }
 
 function prototypeCheck(prop?: string | number) {
