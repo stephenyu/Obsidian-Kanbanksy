@@ -864,7 +864,7 @@ describe('boards', function () {
       await expectText(titles, ['To do']);
       await expectFile(
         path,
-        board(list('To do', water) + archive(paint, oil), { 'list-collapse': [] })
+        board(list('To do', water) + archive(oil, paint), { 'list-collapse': [] })
       );
     });
 

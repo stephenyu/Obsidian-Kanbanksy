@@ -46,6 +46,8 @@ import { cleanUpTagSettings, renderTagSettings } from './settings/TagColorSettin
 import { cleanUpTagSortSettings, renderTagSortSettings } from './settings/TagSortSettings';
 
 const numberRegEx = /^\d+(?:\.\d+)?$/;
+// -1 lets a board lift a global limit
+const archiveSizeRegEx = /^(?:-1|\d+)$/;
 
 export type KanbanFormat = 'basic' | 'board' | 'table' | 'list';
 
@@ -419,11 +421,11 @@ export class SettingsManager {
         const [value, globalValue] = this.getSetting('max-archive-size', local);
 
         text.inputEl.setAttr('type', 'number');
-        text.inputEl.placeholder = `${globalValue ? globalValue : '-1'} (default)`;
-        text.inputEl.value = value ? value.toString() : '';
+        text.inputEl.placeholder = `${globalValue ?? '-1'} (default)`;
+        text.inputEl.value = value?.toString() ?? '';
 
         text.onChange((val) => {
-          if (val && numberRegEx.test(val)) {
+          if (val && archiveSizeRegEx.test(val)) {
             text.inputEl.removeClass('error');
 
             this.applySettingsUpdate({

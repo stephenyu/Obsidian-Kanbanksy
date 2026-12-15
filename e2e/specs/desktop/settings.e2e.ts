@@ -758,7 +758,7 @@ describe('settings', function () {
       assert.deepEqual(await pluginData(), { 'max-archive-size': 1 });
     });
 
-    knownFailure('BUG-S2', 'the limit keeps the cards a list has just archived', async (bug) => {
+    it('S16 the limit keeps the cards a list has just archived', async function () {
       const settingsBlock = { 'max-archive-size': 2 };
       const before = file({ archived: archived.slice(1), settings: settingsBlock });
       await open(before);
@@ -766,29 +766,51 @@ describe('settings', function () {
       await pickMenu('Archive cards');
       await confirmListAction();
       await expectCount('.kanban-plugin__item', 1);
-      const after = await waitForChange(path, before);
-      await bug(() =>
-        assert.equal(after, file({ todo: [], archived: todo, settings: settingsBlock }))
+      await expectFile(path, file({ todo: [], archived: todo, settings: settingsBlock }));
+    });
+
+    it('S16 the limit keeps the cards of a list that has just been archived', async function () {
+      const settingsBlock = { 'max-archive-size': 2 };
+      await open(file({ archived: archived.slice(1), settings: settingsBlock }));
+      await openListMenu(0);
+      await pickMenu('Archive list');
+      await confirmListAction();
+      await expectFile(
+        path,
+        board(list('Done', ...done) + archive(...todo), { ...settingsBlock, 'list-collapse': [] })
       );
     });
 
-    knownFailure('BUG-S3', 'a board can set -1 to lift a global limit', async (bug) => {
+    it('S16 a board can set -1 to lift a global limit', async function () {
       await seedGlobal({ 'max-archive-size': 2 });
-      await openBoard(path);
+      await open(file({ archived: archived.slice(1) }));
       await openBoardSettings();
       await changeSetting(max, '-1');
       const input = setting(max).$('input');
       assert.equal(await input.getValue(), '-1');
       const classes = (await input.getAttribute('class')) ?? '';
-      await bug(() => assert.ok(!classes.split(' ').includes('error'), 'marked as invalid'));
+      assert.ok(!classes.split(' ').includes('error'), 'marked as invalid');
+      await closeBoardSettings();
+      await openCardMenu(0, 0);
+      await pickMenu('Archive card');
+      await expectFile(
+        path,
+        file({
+          todo: [todo[1]],
+          archived: [...archived.slice(1), todo[0]],
+          settings: { 'max-archive-size': -1 },
+        })
+      );
     });
 
-    knownFailure('BUG-S4', 'a limit of 0 keeps no archived cards', async (bug) => {
+    it('S16 a limit of 0 keeps no archived cards', async function () {
       await open(file({ archived }));
       await setBoardSetting(max, '0');
-      const after = await waitForChange(path, file({ archived }));
-      assert.ok(after.includes('"max-archive-size":0'), after);
-      await bug(() => assert.equal(after, file({ settings: { 'max-archive-size': 0 } })));
+      await expectFile(path, file({ settings: { 'max-archive-size': 0 } }));
+      // A limit of 0 must not look like no limit when the dialog is opened again
+      await openBoardSettings();
+      assert.equal(await setting(max).$('input').getValue(), '0');
+      await closeBoardSettings();
     });
   });
 

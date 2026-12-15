@@ -153,8 +153,9 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
           return update<Board>(removeEntity(boardData, path), {
             data: {
               settings: { 'list-collapse': { $set: op(collapseState) } },
+              // Oldest first: the size limit drops cards from the front
               archive: {
-                $unshift: stateManager.getSetting('archive-with-date')
+                $push: stateManager.getSetting('archive-with-date')
                   ? items.map(appendArchiveDate)
                   : items,
               },
@@ -181,8 +182,9 @@ export function getBoardModifiers(view: KanbanView, stateManager: StateManager):
             }),
             {
               data: {
+                // Oldest first: the size limit drops cards from the front
                 archive: {
-                  $unshift: stateManager.getSetting('archive-with-date')
+                  $push: stateManager.getSetting('archive-with-date')
                     ? items.map(appendArchiveDate)
                     : items,
                 },

@@ -146,7 +146,8 @@ export const Kanban = ({ view, stateManager }: KanbanProps) => {
   }, [searchQuery, view]);
 
   useEffect(() => {
-    if (maxArchiveLength === undefined || maxArchiveLength === -1) {
+    // -1 means no limit. No other negative number can be typed, and none should delete cards
+    if (maxArchiveLength === undefined || maxArchiveLength < 0) {
       return;
     }
 
@@ -155,7 +156,10 @@ export const Kanban = ({ view, stateManager }: KanbanProps) => {
         update(board, {
           data: {
             archive: {
-              $set: board.data.archive.slice(maxArchiveLength * -1),
+              // Not slice(-max), which keeps everything when the limit is 0
+              $set: board.data.archive.slice(
+                Math.max(0, board.data.archive.length - maxArchiveLength)
+              ),
             },
           },
         })
