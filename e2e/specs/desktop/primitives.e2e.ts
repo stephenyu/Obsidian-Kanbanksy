@@ -2,7 +2,7 @@
 import { browser } from '@wdio/globals';
 import { strict as assert } from 'assert';
 
-import { useVault } from '../../helpers/area';
+import { screenshot, useVault } from '../../helpers/area';
 import { activeLeaf, archive, board, expectCards, list, openBoard } from '../../helpers/board';
 import { dragCard } from '../../helpers/dnd';
 import { expectKnownFailure, knownFailure } from '../../helpers/knownFailure';
@@ -249,9 +249,7 @@ describe('primitives', function () {
 
     await addCard(0, 'Fix the latch');
     await expectCards([['Water the plants', 'Fix the latch']]);
-    await browser.saveScreenshot(
-      '/private/tmp/claude-501/s/053803588912/scratchpad/m3/t9-blocked-desktop.png'
-    );
+    await screenshot('primitives-blocked');
     await expectUnchanged(note, before);
 
     await browser.$(`${blocked} button`).click();
