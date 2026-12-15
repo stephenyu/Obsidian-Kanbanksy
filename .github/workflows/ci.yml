@@ -108,6 +108,10 @@ jobs:
           sleep 1
           herbstluftwm &
           sleep 1
+          # Tiled, the windows ignore the size the tests ask for and share the screen:
+          # two workers leave each 480 px high, where Obsidian's menus do not fit
+          herbstclient set_attr tags.focus.floating true
+          herbstclient get_attr tags.focus.floating
 
       - name: Run visual tests
         run: yarn wdio run ./e2e/wdio.conf.mts ${{ matrix.specs }}

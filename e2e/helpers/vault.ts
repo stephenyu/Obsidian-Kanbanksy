@@ -170,6 +170,11 @@ export async function resetVault(area: string) {
     (app.workspace as any).rightSplit.collapse();
     (window as any).require('electron').remote.getCurrentWindow().setSize(1280, 900);
   });
+  // A tiling window manager ignores setSize, and a short window clips menus, so
+  // that clicks land on the wrong item
+  await browser.waitUntil(() => browser.execute(() => window.innerHeight >= 800), {
+    timeoutMsg: 'the window did not take the 1280x900 size the tests need',
+  });
   // A board saves when its tab closes. Let that land before the files are replaced
   await browser.pause(300);
 
