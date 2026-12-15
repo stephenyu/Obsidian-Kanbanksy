@@ -155,6 +155,8 @@ export function DragDropApp({ win, plugin }: { win: Window; plugin: KanbanPlugin
             const collapsedState = view.getViewState('list-collapse');
             const op = (collapsedState: boolean[]) => {
               const newState = [...collapsedState];
+              // The saved state can be shorter than the list of lists: pad it first
+              while (newState.length < Math.max(from, to) + 1) newState.push(false);
               newState.splice(to, 0, newState.splice(from, 1)[0]);
               return newState;
             };

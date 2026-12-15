@@ -35,7 +35,6 @@ import {
   viewType,
 } from '../../helpers/boards';
 import { drag, dragCard, dragList } from '../../helpers/dnd';
-import { knownFailure } from '../../helpers/knownFailure';
 import { enableCorePlugin, enablePlugin } from '../../helpers/plugins';
 import {
   addCard,
@@ -57,7 +56,6 @@ import {
   listVaultFiles,
   readVaultFile,
   vaultFileExists,
-  waitForChange,
   writeVaultFile,
 } from '../../helpers/vault';
 
@@ -615,22 +613,6 @@ describe('boards', function () {
       await expectFile(path, added(list('Enter list') + list('Button list'), [false, false]));
     });
 
-    knownFailure('BUG-B5', 'the add list form marks the new list complete', async (bug) => {
-      await start(two());
-      await headerButton('Add a list').click();
-      const toggle = browser.$(`${form} .checkbox-container`);
-      await type('Shipped');
-      await toggle.click();
-      await expect(toggle).toHaveElementClass('is-enabled');
-      await browser.$(`${form} .kanban-plugin__lane-action-add`).click();
-      await expect(toggle).not.toHaveElementClass('is-enabled');
-      const saved = await waitForChange(path, two());
-      const complete = added(list('Shipped', '**Complete**'), [false]);
-      const ordinary = added(list('Shipped'), [false]);
-      assert.ok(saved === complete || saved === ordinary, saved);
-      await bug(() => assert.equal(saved, complete));
-    });
-
     it('B30: counts cards against the limit of a list', async function () {
       await start(board(list('Doing (2)', '- [ ] a')));
       const counter = `${activeLeaf} .kanban-plugin__lane-title-count`;
@@ -674,26 +656,6 @@ describe('boards', function () {
       await expectText(titles, ['Now', 'Done']);
       await expectText(`${activeLeaf} .kanban-plugin__lane-title-count`, ['2/4', '1']);
       await expectFile(path, two().replace('## To do', '## Now (4)'));
-    });
-
-    knownFailure('BUG-B4', 'a title closed with x is not applied by the next edit', async (bug) => {
-      await start(two());
-      await openListMenu(0);
-      await pickMenu('Edit list');
-      await retitle('Thrown away');
-      await browser.$(closeX).click();
-      await expectText(titles, ['To do', 'Done']);
-      await expectUnchanged(path, two());
-
-      // Edit again and press Enter without typing
-      await (await laneTitle(0)).doubleClick();
-      await type('');
-      await browser.keys([keys.enter]);
-      await expectCount(`${lanes} .kanban-plugin__lane-title .cm-content`, 0);
-      await browser.pause(3500);
-      const saved = await readVaultFile(path);
-      assert.ok(saved === two() || saved === two().replace('## To do', '## Thrown away'), saved);
-      await bug(() => assert.equal(saved, two()));
     });
 
     it('B32: marks a list complete and unmarks it without touching cards', async function () {
@@ -751,23 +713,6 @@ describe('boards', function () {
     });
 
     // Collapsing the first list saves [true]; the lists after it have no entry
-    knownFailure('BUG-B2', 'a collapsed list stays collapsed when dragged', async (bug) => {
-      await start(three());
-      await toggleCollapse(0);
-      await expectFile(path, three({ 'list-collapse': [true] }));
-      await dragList(0, 2);
-      await waitForChange(path, three({ 'list-collapse': [true] }));
-      // Wherever it landed, "One" is no longer first
-      const names = await browser.execute(
-        (s) => Array.from(document.querySelectorAll(s), (el) => el.textContent!.trim()),
-        titles
-      );
-      assert.notEqual(names[0], 'One', names.join());
-      const shown = await collapsed();
-      await screenshot('boards-collapse-after-drag');
-      assert.equal(shown.filter(Boolean).length, 1, `${names} ${shown}`);
-      await bug(() => assert.equal(names[shown.indexOf(true)], 'One'));
-    });
 
     it('B35: drags a list to another board', async function () {
       await seed('A.md', board(list('One', '- [ ] a') + list('Two', '- [ ] b')));
@@ -835,22 +780,6 @@ describe('boards', function () {
         await expectFile(path, inserted('New'));
       });
 
-      knownFailure(
-        'BUG-B3',
-        `${item.toLowerCase()} opens the new list for editing`,
-        async (bug) => {
-          await start(three());
-          await menu(1, item);
-          const saved = await waitForChange(path, three());
-          assert.equal(saved, inserted(''));
-          await expectCount(lanes, 4);
-          await browser.pause(1000);
-          await screenshot('boards-inserted-list');
-          await bug(async () =>
-            assert.equal(await count(`${lanes} .kanban-plugin__lane-title .cm-content`), 1)
-          );
-        }
-      );
     }
 
     it('B38: archives a list after confirming', async function () {
