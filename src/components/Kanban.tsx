@@ -229,6 +229,23 @@ export const Kanban = ({ view, stateManager }: KanbanProps) => {
             ])}
             {...html5DragHandlers}
           >
+            {!!boardData.data.dropped?.length && (
+              <div className={c('blocked')} role="alert">
+                <div className={c('blocked-message')}>{t('This board is not saved')}</div>
+                <ul className={c('blocked-text')}>
+                  {boardData.data.dropped.slice(0, 5).map((d) => (
+                    <li key={d.line}>
+                      {t('Line')} {d.line}:{' '}
+                      {d.text.length > 80 ? d.text.slice(0, 80) + '…' : d.text}
+                    </li>
+                  ))}
+                  {boardData.data.dropped.length > 5 && <li>…</li>}
+                </ul>
+                <button className="mod-cta" onClick={() => view.openAsMarkdown()}>
+                  {t('Open as markdown')}
+                </button>
+              </div>
+            )}
             {(isLaneFormVisible || boardData.children.length === 0) && (
               <LaneForm onNewLane={onNewLane} closeLaneForm={closeLaneForm} />
             )}

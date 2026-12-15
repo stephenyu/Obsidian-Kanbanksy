@@ -3,7 +3,7 @@ import { browser } from '@wdio/globals';
 import { strict as assert } from 'assert';
 
 import { useVault } from '../../helpers/area';
-import { archive, board, expectCards, list, openBoard } from '../../helpers/board';
+import { activeLeaf, archive, board, expectCards, list, openBoard } from '../../helpers/board';
 import { dragCard } from '../../helpers/dnd';
 import { expectKnownFailure, knownFailure } from '../../helpers/knownFailure';
 import { enableCorePlugin, enablePlugin } from '../../helpers/plugins';
@@ -238,19 +238,29 @@ describe('primitives', function () {
     );
   });
 
-  knownFailure('T9', 'keeps a note written above the first list', async (bug) => {
+  it('T9: a board with a note above the first list is shown, not saved, and opens as markdown', async function () {
     const note = 'Note above list.md';
     const before = await fixture('primitives', note);
     await openBoard(note);
+    const blocked = `${activeLeaf} .kanban-plugin__blocked`;
+    await expect(browser.$(blocked)).toBeDisplayed();
+    await expect(browser.$(blocked)).toHaveText(expect.stringContaining('Ask Sam first.'));
+    await expectCards([['Water the plants']]);
+
     await addCard(0, 'Fix the latch');
-    // Outside bug(): if nothing is saved at all, that is a real failure
-    const after = await waitForChange(note, before);
-    assert.ok(after.includes('- [ ] Water the plants\n- [ ] Fix the latch\n'), after);
-    await bug(() =>
-      assert.equal(
-        after,
-        before.replace('- [ ] Water the plants', '- [ ] Water the plants\n- [ ] Fix the latch')
-      )
+    await expectCards([['Water the plants', 'Fix the latch']]);
+    await browser.saveScreenshot(
+      '/private/tmp/claude-501/s/053803588912/scratchpad/m3/t9-blocked-desktop.png'
     );
+    await expectUnchanged(note, before);
+
+    await browser.$(`${blocked} button`).click();
+    await browser.waitUntil(
+      async () =>
+        (await browser.executeObsidian(({ app }) =>
+          app.workspace.activeLeaf?.view.getViewType()
+        )) === 'markdown'
+    );
+    assert.equal(await readVaultFile(note), before);
   });
 });

@@ -94,12 +94,20 @@ export interface ErrorReport {
   stack: string;
 }
 
+// Text in the file that the board does not show, so saving would delete it
+export interface DroppedText {
+  line: number;
+  text: string;
+}
+
 export interface BoardData {
   isSearching: boolean;
   settings: KanbanSettings;
   frontmatter: Record<string, number | string | Array<number | string>>;
   archive: Item[];
   errors: ErrorReport[];
+  // Set when the file has text the board would lose. The board is not saved while it is
+  dropped?: DroppedText[];
 }
 
 export type Item = Nestable<ItemData>;

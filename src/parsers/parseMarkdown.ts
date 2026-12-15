@@ -36,30 +36,26 @@ function extractFrontmatter(md: string) {
   }
 }
 
-function extractSettingsFooter(md: string) {
-  let hasEntered = false;
-  let openTickCount = 0;
-  let settingsEnd = -1;
+const settingsBlock =
+  /(?:^|\n)(%% kanban:settings\s*\n```[ \t]*\r?\n)([\s\S]*?)(\r?\n```[ \t]*\r?\n%%)/g;
 
-  for (let i = md.length - 1; i >= 0; i--) {
-    if (!hasEntered && /[`%\n\r]/.test(md[i])) {
-      if (md[i] === '`') {
-        openTickCount++;
+// The last settings block in the file. A note after it does not hide it
+export function findSettingsBlock(md: string): { start: number; end: number; json: string } | null {
+  let found = null;
+  let m: RegExpExecArray | null;
 
-        if (openTickCount === 3) {
-          hasEntered = true;
-          settingsEnd = i - 1;
-        }
-      }
-      continue;
-    } else if (!hasEntered) {
-      return {};
-    }
-
-    if (md[i] === '`' && md[i - 1] === '`' && md[i - 2] === '`' && /[\r\n]/.test(md[i - 3])) {
-      return JSON.parse(md.slice(i + 1, settingsEnd).trim());
-    }
+  settingsBlock.lastIndex = 0;
+  while ((m = settingsBlock.exec(md))) {
+    const start = m.index + m[0].indexOf('%%');
+    found = { start, end: m.index + m[0].length, json: m[2] };
   }
+
+  return found;
+}
+
+function extractSettingsFooter(md: string) {
+  const block = findSettingsBlock(md);
+  return block ? JSON.parse(block.json.trim()) : {};
 }
 
 function getExtensions(stateManager: StateManager) {

@@ -9,6 +9,7 @@ import { generateInstanceId } from 'src/components/helpers';
 import {
   Board,
   BoardTemplate,
+  DroppedText,
   Item,
   ItemData,
   ItemTemplate,
@@ -42,7 +43,7 @@ import {
   replaceBrs,
   replaceNewLines,
 } from '../helpers/parser';
-import { parseFragment } from '../parseMarkdown';
+import { findSettingsBlock, parseFragment } from '../parseMarkdown';
 
 interface TaskItem extends ListItem {
   checkChar?: string;
@@ -237,6 +238,26 @@ function isArchiveLane(child: Content, children: Content[], currentIndex: number
   return prev && prev.type === 'thematicBreak';
 }
 
+// The text of the file that no list, card, archive or setting was made from. Saving the
+// board writes only those, so anything here would be deleted
+export function findDroppedText(md: string, used: ContentBoundary[]): DroppedText[] {
+  const left = md.split('');
+
+  for (const { start, end } of used) {
+    for (let i = start; i < end; i++) if (left[i] !== '\n') left[i] = ' ';
+  }
+
+  const dropped: DroppedText[] = [];
+  left
+    .join('')
+    .split('\n')
+    .forEach((line, i) => {
+      if (line.trim()) dropped.push({ line: i + 1, text: line.trim() });
+    });
+
+  return dropped;
+}
+
 export function astToUnhydratedBoard(
   stateManager: StateManager,
   settings: KanbanSettings,
@@ -246,13 +267,22 @@ export function astToUnhydratedBoard(
 ): Board {
   const lanes: Lane[] = [];
   const archive: Item[] = [];
+  const used: ContentBoundary[] = [];
+  const use = (node: Content | Root) =>
+    used.push({ start: node.position.start.offset, end: node.position.end.offset });
+
   root.children.forEach((child, index) => {
+    if (child.type === 'yaml') use(child);
+
     if (child.type === 'heading') {
+      use(child);
       const isArchive = isArchiveLane(child, root.children, index);
       const headingBoundary = getNodeContentBoundary(child as Parent);
       const title = getStringFromBoundary(md, headingBoundary);
 
       let shouldMarkItemsComplete = false;
+
+      if (isArchive) use(root.children[index - 1]);
 
       const list = getNextOfType(root.children, index, 'list', (child) => {
         if (child.type === 'heading') return false;
@@ -266,12 +296,15 @@ export function astToUnhydratedBoard(
 
           if (childStr === t('Complete')) {
             shouldMarkItemsComplete = true;
+            use(child);
             return true;
           }
         }
 
         return true;
       });
+
+      if (list) use(list);
 
       if (isArchive && list) {
         archive.push(
@@ -318,6 +351,9 @@ export function astToUnhydratedBoard(
     }
   });
 
+  const settingsRange = findSettingsBlock(md);
+  if (settingsRange) used.push(settingsRange);
+
   return {
     ...BoardTemplate,
     id: stateManager.file.path,
@@ -328,6 +364,7 @@ export function astToUnhydratedBoard(
       archive,
       isSearching: false,
       errors: [],
+      dropped: findDroppedText(md, used),
     },
   };
 }

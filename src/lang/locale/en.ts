@@ -22,6 +22,9 @@ const en = {
   'This file reads as empty':
     'This file reads as empty, so nothing will be saved. It may still be syncing.',
   'Open as markdown': 'Open as markdown',
+  'This board is not saved':
+    'This board is not saved. The file has text that the board does not show, and saving would delete it:',
+  'Line': 'Line',
   'Open board settings': 'Open board settings',
   'Archive completed cards': 'Archive completed cards',
   'Something went wrong': 'Something went wrong',
