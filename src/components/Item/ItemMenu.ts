@@ -213,9 +213,13 @@ export function useItemMenu({
             .setTitle(t('Remove date'))
             .onClick(() => {
               const dateTrigger = stateManager.getSetting('date-trigger');
-              const dateRegEx = getDateRegEx(dateTrigger as string);
+              const dateRegEx = getDateRegEx(
+                dateTrigger as string,
+                item.data.metadata.dateStr
+              );
+              if (!dateRegEx) return;
 
-              const titleRaw = item.data.titleRaw.replace(dateRegEx, '').trim();
+              const titleRaw = item.data.titleRaw.replace(dateRegEx, () => '').trim();
 
               boardModifiers.updateItem(path, stateManager.updateItemContent(item, titleRaw));
             });
