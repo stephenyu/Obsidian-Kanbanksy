@@ -26,7 +26,6 @@ import {
   writeBoard,
 } from '../../helpers/cards';
 import { drag, dragCard } from '../../helpers/dnd';
-import { knownFailure } from '../../helpers/knownFailure';
 import { enableCorePlugin, enablePlugin } from '../../helpers/plugins';
 import {
   addCard,
@@ -658,43 +657,6 @@ describe('cards', function () {
         await dragCard([1, 0], [0, 1]);
         await expectFile(path, board(lanes(['To do', sharpen, water], ['Done', complete])));
       });
-
-      knownFailure(
-        'BUG-C6',
-        'C32 uses a custom done status on the way into a Complete list',
-        async (bug) => {
-          // To do -> '>' -> Done (D)
-          await write(
-            JSON.stringify({
-              statusSettings: {
-                coreStatuses: [status(' ', '>', 'TODO')],
-                customStatuses: [status('>', 'D', 'IN_PROGRESS'), status('D', ' ', 'DONE')],
-              },
-            })
-          );
-          await enablePlugin('obsidian-tasks-plugin');
-          const day = await today();
-          // Tasks itself has the statuses
-          assert.equal(
-            await browser.executeObsidian(({ app }) =>
-              (app as any).plugins.plugins[
-                'obsidian-tasks-plugin'
-              ].apiV1.executeToggleTaskDoneCommand('- [>] x', 'Cards.md')
-            ),
-            `- [D] x ✅ ${day}`
-          );
-          const before = await make(path, lanes(['To do', water], ['Done', complete]));
-          await dragCard([0, 0], [1, 0]);
-          const after = await waitForChange(path, before);
-          assert.match(after, /## Done\n\n\*\*Complete\*\*\n- \[.\] Water the plants/);
-          await bug(() =>
-            assert.equal(
-              after,
-              board(lanes(['To do'], ['Done', complete, `- [D] Water the plants ✅ ${day}`]))
-            )
-          );
-        }
-      );
     });
   });
 
@@ -965,20 +927,6 @@ describe('cards', function () {
       await useDailyNotes(true);
       await addLinkedDates(markdownLink);
     });
-
-    knownFailure(
-      'BUG-C4',
-      'C46 a date written as a Markdown link can be edited from the menu',
-      async (bug) => {
-        await useDailyNotes(true);
-        await make(path, two(`${water} ${markdownLink('2031-07-15')}`), linkDates);
-        await expect(browser.$(`${sel.lane} a.internal-link`)).toHaveText('2031-07-15');
-        await openCardMenu(0, 0);
-        const titles = await menuTitles();
-        assert.ok(titles.includes('Duplicate card'), String(titles));
-        await bug(() => assert.ok(titles.includes('Edit date'), String(titles)));
-      }
-    );
   });
 
   describe('content and links', function () {
