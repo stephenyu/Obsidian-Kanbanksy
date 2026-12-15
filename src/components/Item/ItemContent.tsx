@@ -90,13 +90,32 @@ function checkCheckbox(stateManager: StateManager, title: string, checkboxIndex:
   const lines = title.split(/\n\r?/g);
   const results: string[] = [];
 
+  let fence: string | null = null;
+
   lines.forEach((line) => {
     if (count > checkboxIndex) {
       results.push(line);
       return;
     }
 
-    const match = line.match(/^(\s*>)*(\s*[-+*]\s+?\[)([^\]])(\]\s+)/);
+    // Tasks inside a fenced code block are not rendered as checkboxes
+    const fenceMatch = line.match(/^(?:\s*>)*\s*(`{3,}|~{3,})/);
+    if (fenceMatch) {
+      if (fence === null) {
+        fence = fenceMatch[1];
+      } else if (fenceMatch[1][0] === fence[0] && fenceMatch[1].length >= fence.length) {
+        fence = null;
+      }
+      results.push(line);
+      return;
+    }
+
+    if (fence !== null) {
+      results.push(line);
+      return;
+    }
+
+    const match = line.match(/^(\s*>)*(\s*(?:[-+*]|\d+[.)])\s+?\[)([^\]])(\]\s+)/);
 
     if (match) {
       if (count === checkboxIndex) {
@@ -245,6 +264,7 @@ export const ItemContent = memo(function ItemContent({
         }
 
         const checkboxIndex = parseInt(target.dataset.checkboxIndex, 10);
+        if (isNaN(checkboxIndex)) return;
         const checked = checkCheckbox(stateManager, item.data.titleRaw, checkboxIndex);
         const updated = stateManager.updateItemContent(item, checked);
 

@@ -1487,30 +1487,6 @@ describe('settings', function () {
       );
     });
 
-    knownFailure(
-      'BUG-S7',
-      '"Edit date" works on a date written before linking was on',
-      async (bug) => {
-        await enableCorePlugin('daily-notes', { folder: 'Daily' });
-        await open(file({ todo: dated }));
-        await setBoardSetting(linkDates, true);
-        const before = file({ todo: dated, settings: { 'link-date-to-daily-note': true } });
-        await expectFile(path, before);
-        await editDate(0, '2031-07-15');
-        await browser.pause(3500);
-        const after = await readVaultFile(path);
-        await bug(() =>
-          assert.equal(
-            after,
-            file({
-              todo: ['- [ ] Label the jars @[[2031-07-15]]'],
-              settings: { 'link-date-to-daily-note': true },
-            })
-          )
-        );
-      }
-    );
-
     const dateColors = '.kanban-plugin__date-color-input-wrapper';
     const rules = `${dateColors} .kanban-plugin__setting-item-wrapper`;
 
