@@ -173,13 +173,63 @@ export function getTasksPlugin() {
     return null;
   }
 
-  return (app as any).plugins.plugins['obsidian-tasks-plugin'];
+  const plugin = (app as any).plugins.plugins['obsidian-tasks-plugin'];
+  if (plugin) loadTasksPluginData(plugin);
+
+  return plugin;
+}
+
+interface TasksPluginData {
+  data: any;
+  loadedAt: number;
+  loading: boolean;
+}
+
+// Tasks 8 keeps its settings inside its own code, not on the plugin or on its editor
+// suggest, so they are read from what it saved. That is read once per plugin instance (a
+// plugin turned off and on again is a new one), and again after a while, as the statuses
+// can change while a board is open. This runs on every parse, so the statuses are there
+// before a card is moved or checked
+const tasksPluginData = new WeakMap<object, TasksPluginData>();
+const tasksPluginDataMaxAge = 2000;
+
+function loadTasksPluginData(plugin: any): TasksPluginData {
+  let entry = tasksPluginData.get(plugin);
+  if (!entry) {
+    entry = { data: undefined, loadedAt: 0, loading: false };
+    tasksPluginData.set(plugin, entry);
+  }
+
+  if (entry.loading || Date.now() - entry.loadedAt < tasksPluginDataMaxAge) return entry;
+  if (typeof plugin.loadData !== 'function') return entry;
+
+  const current = entry;
+  current.loading = true;
+  Promise.resolve()
+    .then(() => plugin.loadData())
+    .then((data) => {
+      current.data = data ?? null;
+    })
+    .catch(() => {})
+    .finally(() => {
+      current.loading = false;
+      current.loadedAt = Date.now();
+    });
+
+  return current;
 }
 
 function getTasksPluginSettings() {
-  return (app as any).workspace.editorSuggest.suggests.find(
+  // Older versions of Tasks kept their settings on the editor suggest
+  const legacy = (app as any).workspace.editorSuggest?.suggests?.find(
     (s: any) => s.settings && s.settings.taskFormat
   )?.settings;
+  if (legacy) return legacy;
+
+  const plugin = getTasksPlugin();
+  if (!plugin) return undefined;
+
+  return tasksPluginData.get(plugin)?.data ?? undefined;
 }
 
 export function getTaskStatusDone(): string {

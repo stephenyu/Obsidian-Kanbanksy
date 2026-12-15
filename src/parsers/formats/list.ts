@@ -2,7 +2,7 @@ import update from 'immutability-helper';
 import { Content, List, Parent, Root } from 'mdast';
 import { ListItem } from 'mdast-util-from-markdown/lib';
 import { toString } from 'mdast-util-to-string';
-import { stringifyYaml } from 'obsidian';
+import { moment, stringifyYaml } from 'obsidian';
 import { KanbanSettings } from 'src/Settings';
 import { StateManager } from 'src/StateManager';
 import { generateInstanceId } from 'src/components/helpers';
@@ -47,6 +47,35 @@ import { findSettingsBlock, parseFragment } from '../parseMarkdown';
 
 interface TaskItem extends ListItem {
   checkChar?: string;
+}
+
+// A date written as a Markdown link (`@[2031-07-15](Daily/2031-07-15.md)`), which the
+// plugin writes when the vault uses Markdown links. Like `@{}` and `@[[ ]]`, the date
+// trigger comes right before it, at the start of the card or after a space. The link text
+// has to be a date in the date format, so that a mention like `@[Sprint 12](...)` stays a
+// link
+function markdownLinkDate(
+  stateManager: StateManager,
+  md: string,
+  node: { position?: { start: { offset?: number }; end: { offset?: number } } },
+  itemStart: number
+): { text: string; start: number } | null {
+  const trigger = stateManager.getSetting('date-trigger');
+  const linkStart = node.position?.start.offset;
+  const linkEnd = node.position?.end.offset;
+  if (!trigger || linkStart == null || linkEnd == null) return null;
+
+  const start = linkStart - trigger.length;
+  if (start < itemStart || md.slice(start, linkStart) !== trigger) return null;
+  if (start > itemStart && !/\s/.test(md[start - 1])) return null;
+
+  const match = md.slice(linkStart, linkEnd).match(/^\[([^\]]+)\]\([^)]+\)$/);
+  if (!match) return null;
+  // Strict, as a loose read takes any number in the text (`Sprint 12`) for a date. The
+  // plugin writes these links in the date format
+  if (!moment(match[1], stateManager.getSetting('date-format'), true).isValid()) return null;
+
+  return { text: match[1], start };
 }
 
 export function listItemToItemData(stateManager: StateManager, md: string, item: TaskItem) {
@@ -188,6 +217,21 @@ export function listItemToItemData(stateManager: StateManager, md: string, item:
         itemData.metadata.fileMetadata = (genericNode as FileNode).fileMetadata;
         itemData.metadata.fileMetadataOrder = (genericNode as FileNode).fileMetadataOrder;
         return true;
+      }
+
+      if (genericNode.type === 'link') {
+        const date = markdownLinkDate(stateManager, md, node, itemBoundary.start);
+        if (date !== null) {
+          itemData.metadata.dateStr = date.text;
+
+          if (moveDates) {
+            title = markRangeForDeletion(title, {
+              start: date.start - itemBoundary.start,
+              end: node.position.end.offset - itemBoundary.start,
+            });
+          }
+          return true;
+        }
       }
 
       if (genericNode.type === 'link' && (genericNode as FileNode).fileAccessor) {
