@@ -1,0 +1,148 @@
+name: Retest
+
+# "/retest <spec> [grep]" on a pull request runs those tests, for example "/retest boards B40".
+# "/retest" alone runs the failed jobs again. GitHub always uses the copy of this file on main.
+on:
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  command:
+    if: >-
+      github.event.issue.pull_request
+      && github.event.comment.author_association == 'OWNER'
+      && github.event.comment.user.login == github.repository_owner
+      && startsWith(github.event.comment.body, '/retest')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+      pull-requests: write
+      statuses: write
+    outputs:
+      mode: ${{ steps.parse.outputs.mode }}
+      name: ${{ steps.parse.outputs.name }}
+      spec: ${{ steps.parse.outputs.spec }}
+      grep: ${{ steps.parse.outputs.grep }}
+      sha: ${{ steps.pr.outputs.sha }}
+      local: ${{ steps.pr.outputs.local }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.issue.number }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+    steps:
+      # The default branch, not the pull request
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Read the command
+        id: parse
+        env:
+          COMMENT: ${{ github.event.comment.body }}
+        run: node .github/scripts/parse-retest.mjs
+
+      # This event can write to the caches main uses, so code from a fork is never run here
+      - name: Find the pull request's commit
+        id: pr
+        if: steps.parse.outputs.mode != 'none'
+        run: >-
+          gh api "repos/$GH_REPO/pulls/$PR"
+          --jq '"sha=\(.head.sha)", "local=\(.head.repo.full_name == .base.repo.full_name)"'
+          >> "$GITHUB_OUTPUT"
+
+      - name: Run the failed jobs again
+        if: steps.parse.outputs.mode == 'failed'
+        env:
+          SHA: ${{ steps.pr.outputs.sha }}
+        run: |
+          run=$(gh run list --workflow ci.yml --commit "$SHA" --status failure --limit 1 --json databaseId --jq '.[].databaseId')
+          if [ -z "$run" ]; then
+            gh pr comment "$PR" --body "No failed CI run for ${SHA:0:7}."
+          else
+            gh run rerun "$run" --failed
+            gh pr comment "$PR" --body "Running the failed jobs again: $GITHUB_SERVER_URL/$GH_REPO/actions/runs/$run"
+          fi
+
+      - name: Mark the commit as being tested
+        if: steps.parse.outputs.mode == 'spec' && steps.pr.outputs.local == 'true'
+        env:
+          SHA: ${{ steps.pr.outputs.sha }}
+          NAME: ${{ steps.parse.outputs.name }}
+          GREP: ${{ steps.parse.outputs.grep }}
+        run: >-
+          gh api "repos/$GH_REPO/statuses/$SHA" --silent
+          -f state=pending -f context="retest $NAME${GREP:+ $GREP}" -f target_url="$RUN_URL"
+
+  test:
+    needs: command
+    if: needs.command.outputs.mode == 'spec' && needs.command.outputs.local == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.command.outputs.sha }}
+          persist-credentials: false
+
+      - uses: ./.github/actions/visual-setup
+
+      - name: Run the tests
+        # Sets pipefail, so tee does not hide a failed run
+        shell: bash
+        env:
+          SPEC: ${{ needs.command.outputs.spec }}
+          GREP: ${{ needs.command.outputs.grep }}
+          WDIO_MAX_INSTANCES: 2
+        run: |
+          args=(--spec "$SPEC")
+          if [ -n "$GREP" ]; then args+=("--mochaOpts.grep=$GREP"); fi
+          ./node_modules/.bin/wdio run ./e2e/wdio.conf.mts "${args[@]}" | tee "$RUNNER_TEMP/wdio.log"
+          # A grep that matches nothing also exits 0
+          if ! grep -qE '[1-9][0-9]* passing' "$RUNNER_TEMP/wdio.log"; then
+            echo "::error::No test matched"
+            exit 1
+          fi
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots-retest
+          path: e2e/screenshots
+          if-no-files-found: ignore
+
+  report:
+    needs: [command, test]
+    if: always() && needs.command.outputs.mode == 'spec' && needs.command.outputs.local == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+      statuses: write
+
+    steps:
+      - name: Report the result
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.issue.number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SHA: ${{ needs.command.outputs.sha }}
+          NAME: ${{ needs.command.outputs.name }}
+          GREP: ${{ needs.command.outputs.grep }}
+          RESULT: ${{ needs.test.result }}
+        run: |
+          label="$NAME${GREP:+ $GREP}"
+          if [ "$RESULT" = success ]; then state=success; word=passed; else state=failure; word="did not pass ($RESULT)"; fi
+          gh api "repos/$GH_REPO/statuses/$SHA" --silent \
+            -f state="$state" -f context="retest $label" -f target_url="$RUN_URL"
+          gh pr comment "$PR" --body "\`/retest $label\` $word on ${SHA:0:7}: $RUN_URL"

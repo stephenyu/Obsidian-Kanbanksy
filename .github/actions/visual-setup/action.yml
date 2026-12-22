@@ -1,0 +1,48 @@
+name: Set up the visual tests
+description: Installs, builds the plugin and starts a display. Used by ci.yml and retest.yml.
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: '24.x'
+        check-latest: true
+        cache: 'yarn'
+
+    - run: yarn install --frozen-lockfile || { yarn cache clean && yarn install --frozen-lockfile; }
+      shell: bash
+    - run: yarn build
+      shell: bash
+
+    # Holds the Obsidian, chromedriver and plugin downloads. The config pins the versions.
+    # Every job downloads all of them, so whichever saves the cache first saves it whole.
+    - name: Cache Obsidian
+      uses: actions/cache@v6
+      with:
+        path: .obsidian-cache
+        key: obsidian-cache-${{ runner.os }}-${{ hashFiles('e2e/wdio.conf.mts') }}
+
+    # Obsidian needs a display and a window manager. Taken from
+    # https://github.com/jesse-r-s-hines/wdio-obsidian-service-sample-plugin
+    - name: Set up virtual graphics
+      shell: bash
+      run: |
+        # Some hacks to speed up apt install
+        sudo rm -rf /etc/apt/sources.list.d/*.list
+        echo "set man-db/auto-update false" | sudo debconf-communicate
+        sudo dpkg-reconfigure man-db
+
+        sudo apt-get update -q
+        sudo apt-get install -q herbstluftwm dzen2 x11-xserver-utils
+
+        export DISPLAY=:99
+        echo "DISPLAY=$DISPLAY" >> "$GITHUB_ENV"
+        Xvfb $DISPLAY -screen 0 1280x1024x24 +extension GLX -noreset &
+        sleep 1
+        herbstluftwm &
+        sleep 1
+        # Tiled, the windows ignore the size the tests ask for and share the screen:
+        # two workers leave each 480 px high, where Obsidian's menus do not fit
+        herbstclient set_attr tags.focus.floating true
+        herbstclient get_attr tags.focus.floating
