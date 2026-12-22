@@ -6,10 +6,7 @@ const lang: Partial<Lang> = {
   // main.ts
   'Create new board': 'Criar um novo quadro',
   'Archive completed cards in active board': 'Arquivar cartões concluídos no quadro ativo',
-  'Error: current file is not a Kanban board': 'Erro: o arquivo atual não é um quadro Kanban',
   'Convert empty note to Kanban': 'Converter nota vazia em Kanban',
-  'Error: cannot create Kanban, the current note is not empty':
-    'Erro: não é possível criar o quadro Kanban, a nota atual não está vazia',
   'Untitled Kanban': 'Kanban sem título',
   'Toggle between Kanban and markdown mode': 'Alternar entre os modos Kanban e Markdown',
 
@@ -102,7 +99,6 @@ const lang: Partial<Lang> = {
 
   // components/Item/ItemForm.tsx
   'Card title...': 'Título do item...',
-  'Add card': 'Adicionar Item',
   'Add a card': 'Adicione um cartão',
 
   // components/Item/ItemMenu.ts
@@ -119,13 +115,11 @@ const lang: Partial<Lang> = {
   'Duplicate card': 'Duplicate card',
 
   // components/Lane/LaneForm.tsx
-  'Enter list title...': 'Insira o título da lista...',
   'Mark cards in this list as complete': 'Marcar os itens nesta lista como concluídos',
   'Add list': 'Adicionar lista',
   'Add a list': 'Adicionar uma lista',
 
   // components/Lane/LaneHeader.tsx
-  'Move list': 'Mover lista',
   Close: 'Fechar',
 
   // components/Lane/LaneMenu.tsx

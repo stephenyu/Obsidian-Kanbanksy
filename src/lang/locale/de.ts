@@ -6,11 +6,7 @@ const lang: Partial<Lang> = {
   'Open as kanban board': 'Öffne als Kanban-Board',
   'Create new board': 'Erstelle ein neues Board',
   'Archive completed cards in active board': 'Archiviere fertiggestellte Karten im aktiven Board',
-  'Error: current file is not a Kanban board':
-    'Fehler: Momentan geöffnete Datei ist kein Kanban-Board',
   'Convert empty note to Kanban': 'Konvertiere leere Notiz in ein Kanban-Board',
-  'Error: cannot create Kanban, the current note is not empty':
-    'Fehler: Kanban konnte nicht erstellt werden, momentan geöffnete Datei ist nicht leer',
   'New kanban board': 'Neues Kanban-Board',
   'Untitled Kanban': 'Unbenanntes Kanban',
   'Toggle between Kanban and markdown mode': 'Wechsle zwischen Kanban und Markdown Modus',
@@ -19,19 +15,10 @@ const lang: Partial<Lang> = {
   'Open as markdown': 'Öffne als Markdown',
   'Open board settings': 'Öffne Board-Einstellungen',
   'Archive completed cards': 'Archiviere fertiggestellte Karten',
-  'Something went wrong': 'Etwas ist schief gelaufen',
-  'You may wish to open as markdown and inspect or edit the file.':
-    'Du kannst die Datei im Markdown Modus öffnen und überprüfen oder bearbeiten.',
-  'Are you sure you want to archive all completed cards on this board?':
-    'Bist du dir sicher, dass du alle fertiggestellten Karten des Boards archivieren möchtest?',
 
   // parser.ts
   Complete: 'Fertiggestellt',
   Archive: 'Archiv',
-  'Invalid Kanban file: problems parsing frontmatter':
-    'Fehlerhafte Kanban Datei: Probleme beim Parsen des Frontmatters',
-  "I don't know how to interpret this line:":
-    'Ich weiß nicht, wie ich diese Zeile interpretieren soll:',
   Untitled: 'Unbenannt', // auto-created column
 
   // settingHelpers.ts
@@ -123,7 +110,6 @@ const lang: Partial<Lang> = {
 
   // components/Item/ItemForm.tsx
   'Card title...': 'Karten Titel...',
-  'Add card': 'Karte hinzufügen',
   'Add a card': 'Füge eine Karte hinzu',
 
   // components/Item/ItemMenu.ts
@@ -140,13 +126,11 @@ const lang: Partial<Lang> = {
   'Duplicate card': 'Karte duplizieren',
 
   // components/Lane/LaneForm.tsx
-  'Enter list title...': 'Listen Titel eingeben..',
   'Mark cards in this list as complete': 'Markiere Karten in dieser Liste als fertiggestellt',
   'Add list': 'Liste hinzufügen',
   'Add a list': 'Füge eine Liste hinzu',
 
   // components/Lane/LaneHeader.tsx
-  'Move list': 'Liste verschieben',
   Close: 'Schließen',
 
   // components/Lane/LaneMenu.tsx

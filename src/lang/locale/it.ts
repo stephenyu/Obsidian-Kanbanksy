@@ -6,10 +6,7 @@ const lang: Partial<Lang> = {
   'Open as kanban board': 'Apri come bacheca Kanban',
   'Create new board': 'Crea nuova bacheca',
   'Archive completed cards in active board': 'Archivia schede completate nella bacheca attiva',
-  'Error: current file is not a Kanban board': 'Errore: il file corrente non è una bacheca Kanban',
   'Convert empty note to Kanban': 'Converti nota vuota in Kanban',
-  'Error: cannot create Kanban, the current note is not empty':
-    'Errore: Impossibile creare Kanban, la nota corrente non è vuota',
   'New kanban board': 'Nuova bacheca Kanban',
   'Untitled Kanban': 'Kanban senza titolo',
 
@@ -91,7 +88,6 @@ const lang: Partial<Lang> = {
 
   // components/Item/ItemForm.tsx
   'Card title...': 'Titolo elemento...',
-  'Add card': 'Aggiungi elemento',
   'Add a card': "Aggiungi un'altra scheda",
 
   // components/Item/ItemMenu.ts
@@ -107,13 +103,11 @@ const lang: Partial<Lang> = {
   'Remove time': 'Rimuovi ora',
 
   // components/Lane/LaneForm.tsx
-  'Enter list title...': 'Inserisci titolo lista...',
   'Mark cards in this list as complete': 'Segna elementi della lista come completati',
   'Add list': 'Aggiungi lista',
   'Add a list': "Aggiungi un'altra lista",
 
   // components/Lane/LaneHeader.tsx
-  'Move list': 'Sposta lista',
   Close: 'Chiudi',
 
   // components/Lane/LaneMenu.tsx

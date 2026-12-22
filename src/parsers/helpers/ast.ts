@@ -40,11 +40,6 @@ export function getPrevSibling(children: Content[], currentIndex: number) {
   return children[currentIndex - 1];
 }
 
-export function getNextSibling(children: Content[], currentIndex: number) {
-  if (currentIndex === children.length - 1) return null;
-  return children[currentIndex + 1];
-}
-
 export function getNextOfType(
   children: Content[],
   currentIndex: number,

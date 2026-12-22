@@ -148,18 +148,6 @@ function getIntersectionRatio(hitboxA: Hitbox, hitboxB: Hitbox): number {
   return 0;
 }
 
-export function rectIntersection(entities: Entity[], target: Hitbox) {
-  const intersections = entities.map((entity) => getIntersectionRatio(entity.getHitbox(), target));
-
-  const maxValueIndex = getMaxValueIndex(intersections);
-
-  if (intersections[maxValueIndex] <= 0) {
-    return null;
-  }
-
-  return entities[maxValueIndex] ? entities[maxValueIndex] : null;
-}
-
 export function getScrollIntersection(
   entities: Entity[],
   target: Hitbox,
@@ -224,23 +212,6 @@ export function distanceBetween(p1: Coordinates, p2: Coordinates) {
   return Math.sqrt(Math.pow(p1.x - p2.x, 2) + Math.pow(p1.y - p2.y, 2));
 }
 
-export function closestCorners(entities: Entity[], target: Hitbox) {
-  const corners = cornersOfRectangle(target);
-
-  const distances = entities.map((entity) => {
-    const entryCorners = cornersOfRectangle(entity.getHitbox());
-    const distances = corners.reduce((accumulator, corner, index) => {
-      return accumulator + distanceBetween(entryCorners[index], corner);
-    }, 0);
-
-    return Number((distances / 4).toFixed(4));
-  });
-
-  const minValueIndex = getMinValueIndex(distances);
-
-  return entities[minValueIndex] ? entities[minValueIndex] : null;
-}
-
 /**
  * Returns the coordinates of the center of a given ClientRect
  */
@@ -249,21 +220,6 @@ function centerOfRectangle(hitbox: Hitbox): Coordinates {
     x: (hitbox[0] + hitbox[2]) / 2,
     y: (hitbox[1] + hitbox[2]) / 2,
   };
-}
-
-/**
- * Returns the closest rectangle from an array of rectangles to the center of a given
- * rectangle.
- */
-export function closestCenter(entities: Entity[], target: Hitbox) {
-  const centerRect = centerOfRectangle(target);
-  const distances = entities.map((entity) =>
-    distanceBetween(centerOfRectangle(entity.getHitbox()), centerRect)
-  );
-
-  const minValueIndex = getMinValueIndex(distances);
-
-  return entities[minValueIndex] ? entities[minValueIndex] : null;
 }
 
 export function getBestIntersect(
@@ -326,50 +282,6 @@ export function adjustHitboxForMovement(
   const yShift = Math.trunc((position.y - origin.y) * 100) / 100;
 
   return [hitbox[0] + xShift, hitbox[1] + yShift, hitbox[2] + xShift, hitbox[3] + yShift];
-}
-
-export function getScrollIntersectionDiff(
-  prev: [Entity, number][],
-  next: [Entity, number][]
-): {
-  add: [Entity, number][];
-  update: [Entity, number][];
-  remove: [Entity, number][];
-} {
-  const add: [Entity, number][] = [];
-  const remove: [Entity, number][] = [];
-  const update: [Entity, number][] = [];
-
-  const inPrev: Record<string, [Entity, number]> = {};
-  const inNext: Record<string, [Entity, number]> = {};
-
-  prev.forEach((intersection) => {
-    inPrev[intersection[0].entityId] = intersection;
-  });
-
-  next.forEach((intersection) => {
-    const id = intersection[0].entityId;
-
-    if (!inPrev[id]) {
-      add.push(intersection);
-    } else if (inPrev[id][1] !== intersection[1]) {
-      update.push(intersection);
-    }
-
-    inNext[id] = intersection;
-  });
-
-  prev.forEach((intersection) => {
-    if (!inNext[intersection[0].entityId]) {
-      remove.push(intersection);
-    }
-  });
-
-  return {
-    add,
-    update,
-    remove,
-  };
 }
 
 export function getHitboxDimensions(hitbox: Hitbox, margin: Hitbox = [0, 0, 0, 0]) {

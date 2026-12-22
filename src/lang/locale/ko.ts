@@ -6,10 +6,7 @@ const lang: Partial<Lang> = {
   'Open as kanban board': '칸반 보드로 열기',
   'Create new board': '새 보드 만들기',
   'Archive completed cards in active board': '활성 보드에서 완료된 카드 보관',
-  'Error: current file is not a Kanban board': '에러: 현재 파일은 칸반 보드가 아닙니다.',
   'Convert empty note to Kanban': '빈 노트를 칸반 보드로 변환',
-  'Error: cannot create Kanban, the current note is not empty':
-    '에러: 칸반을 생성할 수 없습니다. 현재 노트가 비어있지 않습니다.',
   'New kanban board': '새 보드 만들기',
   'Untitled Kanban': '이름 없는 보드',
   'Toggle between Kanban and markdown mode': '칸반 모드와 마크다운 모드 전환',
@@ -18,18 +15,10 @@ const lang: Partial<Lang> = {
   'Open as markdown': '마크다운으로 열기',
   'Open board settings': '보드 설정 열기',
   'Archive completed cards': '완료된 카드 보관',
-  'Something went wrong': '알 수 없는 문제가 발생했습니다.',
-  'You may wish to open as markdown and inspect or edit the file.':
-    '마크다운으로 열어 파일을 검사하거나 편집할 수 있습니다.',
-  'Are you sure you want to archive all completed cards on this board?':
-    '정말 이 보드의 모든 완료된 카드를 보관하시겠습니까?',
 
   // parser.ts
   Complete: '완료됨',
   Archive: '보관됨',
-  'Invalid Kanban file: problems parsing frontmatter':
-    '잘못된 칸반 파일: 프론트매터 파싱 문제가 발생했습니다.',
-  "I don't know how to interpret this line:": '이 줄을 해석할 수 없습니다:',
   Untitled: '제목 없음', // auto-created column
 
   // settingHelpers.ts
@@ -160,7 +149,6 @@ const lang: Partial<Lang> = {
 
   // components/Item/ItemForm.tsx
   'Card title...': '카드 제목...',
-  'Add card': '카드 추가',
   'Add a card': '카드 추가',
 
   // components/Item/ItemMenu.ts
@@ -179,18 +167,15 @@ const lang: Partial<Lang> = {
   'Copy link to card': '카드 링크 복사',
   'Insert card before': '카드 위에 삽입',
   'Insert card after': '카드 아래에 삽입',
-  'Add label': '라벨 추가',
   'Move to top': '맨 위로 이동',
   'Move to bottom': '맨 아래로 이동',
 
   // components/Lane/LaneForm.tsx
-  'Enter list title...': '목록 제목 입력...',
   'Mark cards in this list as complete': '이 목록의 카드를 완료됨으로 표시',
   'Add list': '목록 추가',
   'Add a list': '목록 추가',
 
   // components/Lane/LaneHeader.tsx
-  'Move list': '목록 이동',
   Close: '닫기',
 
   // components/Lane/LaneMenu.tsx
@@ -213,8 +198,6 @@ const lang: Partial<Lang> = {
   'Sort by date': '날짜순으로 정렬',
 
   // components/helpers/renderMarkdown.ts
-  'Unable to find': '찾을 수 없습니다.',
-  'Open in default app': '기본 앱으로 열기',
 
   // components/Editor/MarkdownEditor.tsx
   Submit: '확인',

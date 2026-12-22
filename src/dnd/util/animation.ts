@@ -42,18 +42,6 @@ export const curves = {
   drop: 'cubic-bezier(.2,1,.1,1)',
 };
 
-export const combine = {
-  opacity: {
-    // while dropping: fade out totally
-    drop: 0,
-    // while dragging: fade out partially
-    combining: 700,
-  },
-  scale: {
-    drop: 750,
-  },
-};
-
 export const timings = {
   outOfTheWay: 200,
   minDropTime: 330,
