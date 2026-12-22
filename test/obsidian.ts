@@ -150,6 +150,7 @@ export class TFile {
 export class MarkdownView {}
 export class TFolder {}
 export class Modal {}
+export class FuzzySuggestModal {}
 export class PluginSettingTab {}
 export class Setting {}
 export class EditorSuggest {}

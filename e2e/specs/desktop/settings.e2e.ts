@@ -18,13 +18,13 @@ import { drag } from '../../helpers/dnd';
 import { enableCorePlugin, enablePlugin } from '../../helpers/plugins';
 import {
   changeSetting,
-  choiceValues,
   closeGlobalSettings,
   dropdown,
   headerButton,
+  offeredPaths,
   openGlobalSettings,
   paste,
-  pickChoice,
+  pickPath,
   pluginData,
   resetSetting,
   seedGlobal,
@@ -808,7 +808,7 @@ describe('settings', function () {
       await disableTemplates();
       await openBoard(path);
       await openGlobalSettings();
-      await pickChoice(template, 'Plain.md');
+      await pickPath(template, 'Plain.md');
       await closeGlobalSettings();
       assert.deepEqual(await pluginData(), { 'new-note-template': 'Plain.md' });
       await newNote();
@@ -817,7 +817,7 @@ describe('settings', function () {
 
       await openBoard(other);
       await openBoardSettings();
-      await pickChoice(template, 'Notes/Keep.md');
+      await pickPath(template, 'Notes/Keep.md');
       await closeBoardSettings();
       await openCardMenu(0, 0);
       await pickMenu('New note from card');
@@ -831,7 +831,7 @@ describe('settings', function () {
       await enableCorePlugin('templates', { folder: 'Templates' });
       await openBoard(path);
       await openBoardSettings();
-      await pickChoice(template, 'Templates/Card.md');
+      await pickPath(template, 'Templates/Card.md');
       await closeBoardSettings();
       await newNote();
       await expectContent(note, '# Water the plants\n\nFrom the core template\n');
@@ -842,7 +842,7 @@ describe('settings', function () {
       await enablePlugin('templater-obsidian');
       await openBoard(path);
       await openBoardSettings();
-      await pickChoice(template, 'Templater/Run.md');
+      await pickPath(template, 'Templater/Run.md');
       await closeBoardSettings();
       await newNote();
       await expectContent(note, '# Water the plants\n\nFrom the Templater template\n');
@@ -852,7 +852,7 @@ describe('settings', function () {
     it('S18 "Note folder" in the settings tab and on a board', async function () {
       await openBoard(path);
       await openGlobalSettings();
-      await pickChoice(folder, 'Notes');
+      await pickPath(folder, 'Notes');
       await closeGlobalSettings();
       assert.deepEqual(await pluginData(), { 'new-note-folder': 'Notes' });
       await newNote();
@@ -861,11 +861,26 @@ describe('settings', function () {
 
       await openBoard(other);
       await openBoardSettings();
-      await pickChoice(folder, 'Linked');
+      await pickPath(folder, 'Linked');
       await closeBoardSettings();
       await openCardMenu(0, 0);
       await pickMenu('New note from card');
       await expectContent('Linked/Sweep the shed.md', '');
+    });
+
+    it('S18 "Note folder" shows what is picked, and can be reset', async function () {
+      await seedGlobal({ 'new-note-folder': 'Notes' });
+      await openBoard(path);
+      await openBoardSettings();
+      const shown = () => setting(folder).$('button').getText();
+      assert.equal(await shown(), 'Notes (default)');
+      await pickPath(folder, 'Linked');
+      assert.equal(await shown(), 'Linked');
+      await expectFile(path, file({ settings: { 'new-note-folder': 'Linked' } }));
+      await resetSetting(folder);
+      assert.equal(await shown(), 'Notes (default)');
+      await closeBoardSettings();
+      await expectFile(path, file());
     });
 
     it('S18 without a note folder, new notes follow the vault setting', async function () {
@@ -882,7 +897,7 @@ describe('settings', function () {
       await enableCorePlugin('templates', { folder: 'Templates' });
       await openBoard(path);
       await openBoardSettings();
-      assert.deepEqual(await choiceValues(template), ['Templates/Card.md']);
+      assert.deepEqual(await offeredPaths(template), ['Templates/Card.md']);
       assert.ok(!(await setting(template).getText()).includes('No template plugins'));
     });
 
@@ -892,7 +907,7 @@ describe('settings', function () {
       await openGlobalSettings();
       const text = await setting(template).getText();
       assert.ok(text.includes('Note: No template plugins are currently enabled.'), text);
-      const values = await choiceValues(template);
+      const values = await offeredPaths(template);
       assert.ok(values.includes('Plain.md') && values.includes('Templates/Card.md'), `${values}`);
     });
   });

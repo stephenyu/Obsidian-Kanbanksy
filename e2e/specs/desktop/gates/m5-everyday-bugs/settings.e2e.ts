@@ -8,7 +8,7 @@ import { strict as assert } from 'assert';
 import { useVault } from '../../../../helpers/area';
 import { activeLeaf, board, list, openBoard } from '../../../../helpers/board';
 import { enablePlugin } from '../../../../helpers/plugins';
-import { choiceValues } from '../../../../helpers/settings';
+import { offeredPaths } from '../../../../helpers/settings';
 import { keys, openBoardSettings } from '../../../../helpers/ui';
 import { writeVaultFile } from '../../../../helpers/vault';
 
@@ -62,7 +62,7 @@ describe('gates m5-everyday-bugs: settings', function () {
     });
     await openBoard(path);
     await openBoardSettings();
-    assert.deepEqual(await choiceValues('Note template'), ['Templater/Run.md']);
+    assert.deepEqual(await offeredPaths('Note template'), ['Templater/Run.md']);
   });
 
   it('BUG-S5: a six digit hex colour can be typed into a colour box', async function () {
