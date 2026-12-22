@@ -2114,6 +2114,23 @@ describe('settings', function () {
       await expectUnchanged(path, content);
     });
 
+    it('S51 updates the card when an unrelated note changes right after the linked one', async function () {
+      await open(file({ todo: [visit[0]], settings: { 'metadata-keys': [key('status')] } }));
+      await expectTexts(metaValues, ['growing']);
+      await writeVaultFile('Linked/Alpha.md', '---\nstatus: harvested\n---\n');
+      await writeVaultFile('Plain.md', 'Changed.\n');
+      await expectTexts(metaValues, ['harvested']);
+    });
+
+    it('S51 fills in a linked note that is created later', async function () {
+      await open(
+        file({ todo: ['- [ ] Visit [[Zeta]]'], settings: { 'metadata-keys': [key('status')] } })
+      );
+      await expectTexts(metaValues, []);
+      await put('Linked/Zeta.md', '---\nstatus: sown\n---\n');
+      await expectTexts(metaValues, ['sown']);
+    });
+
     it('S51 drops a value that was removed from the linked note', async function () {
       await put('Linked/Epsilon.md', '---\nstatus: growing\nbed: north\n---\n');
       await open(

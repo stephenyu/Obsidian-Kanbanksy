@@ -20,6 +20,7 @@ import { getParentWindow } from './dnd/util/getWindow';
 import { hasFrontmatterKey } from './helpers';
 import { t } from './lang/helpers';
 import { basicFrontmatter, frontmatterKey } from './parsers/common';
+import { getTasksPlugin } from './parsers/helpers/inlineMetadata';
 
 interface WindowRegistry {
   viewMap: Map<string, KanbanView>;
@@ -518,17 +519,22 @@ export default class KanbanPlugin extends Plugin {
       })
     );
 
-    const notifyFileChange = debounce(
-      (file: TFile) => {
-        this.stateManagers.forEach((manager) => {
-          if (manager.file !== file) {
-            manager.onFileMetadataChange();
-          }
-        });
+    const changedFiles = new Set<TFile>();
+    const refreshBoards = debounce(
+      () => {
+        const files = Array.from(changedFiles);
+        changedFiles.clear();
+        // The statuses of the Tasks plugin can change without a board being parsed
+        getTasksPlugin();
+        this.stateManagers.forEach((manager) => manager.onFilesChange(files));
       },
       2000,
       true
     );
+    const notifyFileChange = (file: TFile) => {
+      changedFiles.add(file);
+      refreshBoards();
+    };
 
     this.registerEvent(
       app.vault.on('modify', (file) => {

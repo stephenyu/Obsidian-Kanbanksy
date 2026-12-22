@@ -413,8 +413,21 @@ export class StateManager {
     );
   }
 
-  onFileMetadataChange() {
-    this.reparseBoardFromMd();
+  // Parsing a board takes time, so only a file that its cards can show parses it again
+  onFilesChange(files: TFile[]) {
+    if (this.hasError() || files.some((file) => file !== this.file && this.dependsOn(file))) {
+      this.reparseBoardFromMd();
+    }
+  }
+
+  private dependsOn(file: TFile) {
+    const links = this.app.metadataCache.resolvedLinks[this.file.path];
+    // Obsidian has not read the board's links yet
+    if (!links) return true;
+    if (file.path in links) return true;
+
+    // Dataview's file fields hold data from other notes, such as a note's inlinks
+    return this.getSetting('metadata-keys').some((key) => /^file(\.|$)/.test(key.metadataKey));
   }
 
   async reparseBoardFromMd() {
