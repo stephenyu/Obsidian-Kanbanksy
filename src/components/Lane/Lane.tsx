@@ -1,4 +1,3 @@
-import animateScrollTo from 'animated-scroll-to';
 import classcat from 'classcat';
 import update from 'immutability-helper';
 import { Fragment, memo, useCallback, useContext, useMemo, useRef, useState } from 'preact/compat';
@@ -103,13 +102,9 @@ function DraggableLaneRaw({
         const laneItems = elementRef.current?.getElementsByClassName(c('lane-items'));
 
         if (laneItems.length) {
-          animateScrollTo([0, shouldPrepend ? 0 : laneItems[0].scrollHeight], {
-            elementToScroll: laneItems[0],
-            speed: 200,
-            minDuration: 150,
-            easing: (x: number) => {
-              return x === 1 ? 1 : 1 - Math.pow(2, -10 * x);
-            },
+          laneItems[0].scrollTo({
+            top: shouldPrepend ? 0 : laneItems[0].scrollHeight,
+            behavior: 'smooth',
           });
         }
       });

@@ -1,4 +1,3 @@
-import animateScrollTo from 'animated-scroll-to';
 import classcat from 'classcat';
 import update from 'immutability-helper';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/compat';
@@ -83,14 +82,7 @@ export const Kanban = ({ view, stateManager }: KanbanProps) => {
       const board = rootRef.current?.getElementsByClassName(c('board'));
 
       if (board?.length) {
-        animateScrollTo([board[0].scrollWidth, 0], {
-          elementToScroll: board[0],
-          speed: 300,
-          minDuration: 150,
-          easing: (x: number) => {
-            return x === 1 ? 1 : 1 - Math.pow(2, -10 * x);
-          },
-        });
+        board[0].scrollTo({ left: board[0].scrollWidth, behavior: 'smooth' });
       }
     });
   }, []);

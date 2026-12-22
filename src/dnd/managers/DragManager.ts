@@ -1,4 +1,3 @@
-import boxIntersect from 'box-intersect';
 import EventEmitter from 'eventemitter3';
 import { RefObject, useCallback, useContext, useRef } from 'preact/compat';
 import { StateManager } from 'src/StateManager';
@@ -13,6 +12,7 @@ import {
   distanceBetween,
   getBestIntersect,
   getScrollIntersection,
+  hitboxesOverlap,
 } from '../util/hitbox';
 
 export interface DragEventData {
@@ -223,8 +223,8 @@ export class DragManager {
     hitboxes: Hitbox[],
     hitboxEntities: Entity[]
   ) {
-    const scrollHits: Entity[] = boxIntersect([dragHitbox], hitboxes).map(
-      (match) => hitboxEntities[match[1]]
+    const scrollHits: Entity[] = hitboxEntities.filter((_, i) =>
+      hitboxesOverlap(dragHitbox, hitboxes[i])
     );
 
     const scrollIntersection = getScrollIntersection(scrollHits, dragHitbox, dragEntity);
@@ -309,8 +309,8 @@ export class DragManager {
     hitboxes: Hitbox[],
     hitboxEntities: Entity[]
   ) {
-    const hits: Entity[] = boxIntersect([dragHitbox], hitboxes).map(
-      (match) => hitboxEntities[match[1]]
+    const hits: Entity[] = hitboxEntities.filter((_, i) =>
+      hitboxesOverlap(dragHitbox, hitboxes[i])
     );
 
     const primaryIntersection = getBestIntersect(hits, dragHitbox, dragEntity);
