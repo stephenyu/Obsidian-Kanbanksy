@@ -134,7 +134,7 @@ Spec `e2e/specs/desktop/boards.e2e.ts`, fixtures `e2e/vault/boards/`.
 | B08 | boards | Open as markdown: header button | header "Open as markdown" | markdown editor; stays markdown while open | - | the header button opens markdown, and the file stays markdown | pass |
 | B09 | boards | Open as markdown: pane menu | "More options" menu of the tab > "Open as markdown" (also "Open board settings", "Archive completed cards") | each item works | - | the pane menu opens settings, archives and opens markdown | pass |
 | B10 | boards | Open as kanban board: menus | file-menu in a markdown tab, or explorer menu of a board > "Open as kanban board" | board view | - | opens markdown as a board from the tab menus | pass |
-| B11 | boards | Reopen after markdown mode | close the tab, open the file again | board view again | - | opens as a board again after its tab is closed | pass |
+| B11 | boards | Reopen after markdown mode | close the tab, open the file again | board view again | - | opens as a board again after its tab is closed; stays on screen when a list is clicked in the Outline | pass |
 | B12 | boards | Editing in markdown shows on the board | edit the file in markdown, switch back; or edit while board open in another pane | board updates | - | shows what was typed in markdown when switched back; updates an open board while another pane edits the markdown | pass |
 | B13 | boards | Removing the frontmatter key | file changes so it is no longer a board | tab switches to markdown | - | switches to markdown when the frontmatter key goes | pass |
 | B14 | boards | External change while open | write the file (sync) | board re-renders with new cards | - | re-renders when the file is written by something else | pass |

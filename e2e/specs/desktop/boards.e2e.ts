@@ -340,6 +340,21 @@ describe('boards', function () {
       await expectCards(twoShown);
     });
 
+    // Obsidian asks for a markdown view of the same file here. Upstream goes blank (#978)
+    it('B11: stays on screen when a list is clicked in the Outline', async function () {
+      await start(two());
+      await enableCorePlugin('outline');
+      await command('outline:open');
+      const outline = '.workspace-leaf-content[data-type="outline"]';
+      for (const title of ['Done', 'To do']) {
+        await browser.$(outline).$(`.tree-item-inner=${title}`).click();
+        await browser.pause(1000);
+        await expectViewType('kanbanksy');
+        await expectCards(twoShown);
+      }
+      await expectUnchanged(path, two());
+    });
+
     it('B12: shows what was typed in markdown when switched back', async function () {
       await start(two());
       await headerButton('Open as markdown').click();

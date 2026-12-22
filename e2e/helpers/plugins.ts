@@ -16,7 +16,7 @@ export async function enablePlugin(id: CommunityPlugin) {
 
 /** Daily notes or Templates, with their options (folder, format and so on) */
 export async function enableCorePlugin(
-  id: 'daily-notes' | 'templates',
+  id: 'daily-notes' | 'outline' | 'templates',
   options: Record<string, unknown> = {}
 ) {
   await browser.executeObsidian(
