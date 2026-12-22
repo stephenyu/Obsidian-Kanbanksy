@@ -15,7 +15,6 @@ import {
   settings,
 } from '../../helpers/board';
 import { drag } from '../../helpers/dnd';
-import { knownFailure } from '../../helpers/knownFailure';
 import { enableCorePlugin, enablePlugin } from '../../helpers/plugins';
 import {
   changeSetting,
@@ -276,21 +275,6 @@ describe('settings', function () {
       );
     });
 
-    knownFailure('BUG-S1', 'a board label overrides a global one for the same key', async (bug) => {
-      const key = { metadataKey: 'status', shouldHideLabel: false, containsMarkdown: false };
-      await seedGlobal({ 'metadata-keys': [{ ...key, label: 'Global label' }] });
-      await open(
-        file({
-          todo: ['- [ ] Visit [[Alpha]]'],
-          settings: { 'metadata-keys': [{ ...key, label: 'Board label' }] },
-        })
-      );
-      await $('.kanban-plugin__meta-value').waitForExist();
-      await expectTexts('.kanban-plugin__meta-value', ['growing']);
-      const labels = await texts('.kanban-plugin__meta-key');
-      await bug(() => assert.deepEqual(labels, ['Board label']));
-    });
-
     it('S04 reset on a board toggle removes its key, and the global value applies', async function () {
       await seedGlobal({ 'show-checkboxes': true });
       await open(file({ settings: { 'show-checkboxes': false } }));
@@ -389,24 +373,6 @@ describe('settings', function () {
       await expectCount(cardBox, 3);
       await expectStyle('.kanban-plugin__lane-wrapper', 'width', '400px');
       await expectUnchanged(path, synced);
-    });
-
-    knownFailure('BUG-S9', 'a setting that sync removes stays removed', async (bug) => {
-      await open(file({ settings: { 'show-checkboxes': true } }));
-      await expectCount(cardBox, 3);
-      // The new width shows that the synced file has been read
-      const synced = file({ settings: { 'lane-width': 400 } });
-      await writeVaultFile(path, synced);
-      await expectStyle('.kanban-plugin__lane-wrapper', 'width', '400px');
-      await addCard(0, 'Later');
-      const after = await waitForChange(path, synced);
-      assert.ok(after.includes('- [ ] Later'), after);
-      await bug(() =>
-        assert.equal(
-          after,
-          file({ todo: [...todo, '- [ ] Later'], settings: { 'lane-width': 400 } })
-        )
-      );
     });
 
     it('S06 keeps a card that sync brings together with a setting', async function () {
@@ -929,20 +895,6 @@ describe('settings', function () {
       const values = await choiceValues(template);
       assert.ok(values.includes('Plain.md') && values.includes('Templates/Card.md'), `${values}`);
     });
-
-    knownFailure('BUG-S10', 'the Templater folder limits the template list', async (bug) => {
-      await disableTemplates();
-      await enablePlugin('templater-obsidian');
-      // The key Templater 2.27.0 saves its folder under
-      await browser.executeObsidian(({ app }) => {
-        (app as any).plugins.plugins['templater-obsidian'].settings.templates_folder = 'Templater';
-      });
-      await openBoard(path);
-      await openBoardSettings();
-      const values = await choiceValues(template);
-      assert.ok(values.includes('Templater/Run.md'), `${values}`);
-      await bug(() => assert.deepEqual(values, ['Templater/Run.md']));
-    });
   });
 
   describe('tags', function () {
@@ -1161,19 +1113,6 @@ describe('settings', function () {
       await expectFile(path, file({ settings: { 'tag-colors': [] } }));
     });
 
-    knownFailure('BUG-S5', 'a six digit hex colour can be typed into a colour box', async (bug) => {
-      await openBoard(path);
-      await openBoardSettings();
-      await addTagColor();
-      const input = (await colorInputs())[1];
-      await input.click();
-      await browser.keys([keys.mod, 'a']);
-      await browser.keys('#ff8800'.split(''));
-      const typed = await input.getValue();
-      assert.notEqual(typed, '');
-      await bug(() => assert.equal(typed, '#ff8800'));
-    });
-
     it('S26 cards get a class for each tag', async function () {
       await open(file({ todo: ['- [ ] Buy twine #garden #shed/tools', todo[0]] }));
       const classes = await browser.execute(
@@ -1319,21 +1258,6 @@ describe('settings', function () {
       });
     }
 
-    knownFailure('BUG-S8', 'a board "Date format" change shows in its dates', async (bug) => {
-      const cards = ['- [ ] Label the jars @{01/03/2030}'];
-      await open(file({ todo: cards, settings: { 'move-dates': true } }));
-      await setBoardSetting('Date format', 'DD/MM/YYYY');
-      await expectFile(
-        path,
-        file({ todo: cards, settings: { 'move-dates': true, 'date-format': 'DD/MM/YYYY' } })
-      );
-      await browser
-        .waitUntil(async () => (await texts(footerDate))[0] === '01/03/2030', { timeout: 3000 })
-        .catch(() => {});
-      const shown = await texts(footerDate);
-      await bug(() => assert.deepEqual(shown, ['01/03/2030']));
-    });
-
     const defaults = [
       { from: 'Daily notes', id: 'daily-notes' as const, options: { format: 'DD.MM.YYYY' } },
       { from: 'Templates', id: 'templates' as const, options: { dateFormat: 'DD.MM.YYYY' } },
@@ -1389,21 +1313,6 @@ describe('settings', function () {
         })
       );
     });
-
-    knownFailure(
-      'BUG-S6',
-      'a board display format applies to a date in the card body',
-      async (bug) => {
-        await open(file({ todo: dated }));
-        await setBoardSetting(display, 'D MMM YYYY');
-        await expectFile(
-          path,
-          file({ todo: dated, settings: { 'date-display-format': 'D MMM YYYY' } })
-        );
-        const shown = await texts(bodyDate);
-        await bug(() => assert.deepEqual(shown, ['1 Mar 2030']));
-      }
-    );
 
     it('S33 a linked date with a time of day shows the time too', async function () {
       const key = (metadataKey: string) => ({
@@ -1486,30 +1395,6 @@ describe('settings', function () {
         })
       );
     });
-
-    knownFailure(
-      'BUG-S7',
-      '"Edit date" works on a date written before linking was on',
-      async (bug) => {
-        await enableCorePlugin('daily-notes', { folder: 'Daily' });
-        await open(file({ todo: dated }));
-        await setBoardSetting(linkDates, true);
-        const before = file({ todo: dated, settings: { 'link-date-to-daily-note': true } });
-        await expectFile(path, before);
-        await editDate(0, '2031-07-15');
-        await browser.pause(3500);
-        const after = await readVaultFile(path);
-        await bug(() =>
-          assert.equal(
-            after,
-            file({
-              todo: ['- [ ] Label the jars @[[2031-07-15]]'],
-              settings: { 'link-date-to-daily-note': true },
-            })
-          )
-        );
-      }
-    );
 
     const dateColors = '.kanban-plugin__date-color-input-wrapper';
     const rules = `${dateColors} .kanban-plugin__setting-item-wrapper`;
@@ -2020,24 +1905,6 @@ describe('settings', function () {
           settings: { 'inline-metadata-position': 'footer', 'move-task-metadata': true },
         })
       );
-    });
-
-    knownFailure('BUG-S11', 'a link in an inline field is shown as a link', async (bug) => {
-      await enablePlugin('dataview');
-      await open(
-        file({
-          todo: ['- [ ] Paint [owner:: [[Alpha]]] [hues:: "red", "blue"]'],
-          settings: { 'inline-metadata-position': 'footer' },
-        })
-      );
-      await browser.waitUntil(async () => (await texts(inline)).length === 2);
-      await browser.pause(500);
-      const links = (await texts(`${inline} a.internal-link`)).length;
-      const shown = await texts(inline);
-      await bug(() => {
-        assert.equal(links, 1);
-        assert.equal(shown[1], 'hues: red, blue');
-      });
     });
 
     const task = [

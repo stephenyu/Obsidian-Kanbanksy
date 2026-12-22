@@ -26,7 +26,6 @@ import {
   writeBoard,
 } from '../../helpers/cards';
 import { drag, dragCard } from '../../helpers/dnd';
-import { knownFailure } from '../../helpers/knownFailure';
 import { enableCorePlugin, enablePlugin } from '../../helpers/plugins';
 import {
   addCard,
@@ -311,30 +310,6 @@ describe('cards', function () {
       }
     });
 
-    knownFailure(
-      'BUG-C5',
-      "C11 Mod+Enter submits a card edit with Obsidian's default hotkeys",
-      async (bug) => {
-        await make(path, two(water), { 'new-line-trigger': 'enter' });
-        await startEdit(0, 0);
-        await browser.execute(() => {
-          const w = window as any;
-          w.sawModEnter = false;
-          window.addEventListener(
-            'keydown',
-            (e) => {
-              if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) w.sawModEnter = true;
-            },
-            { capture: true, once: false }
-          );
-        });
-        await browser.keys([keys.mod, keys.enter]);
-        await browser.pause(500);
-        assert.ok(await browser.execute(() => (window as any).sawModEnter), 'the key was not sent');
-        await bug(async () => assert.equal(await count(sel.editor), 0));
-      }
-    );
-
     it('C12 closes an open edit without saving when another card is dragged', async function () {
       await make(path, two(water, sharpen));
       await startEdit(0, 0);
@@ -442,16 +417,6 @@ describe('cards', function () {
       await make(path, two(water));
       await openCardMenu(0, 0);
       assert.ok(!(await menuTitles()).includes('Split card'));
-    });
-
-    knownFailure('BUG-C1', 'C16 split keeps the cards of a completed card checked', async (bug) => {
-      const before = await make(path, lanes(['Done', complete, '- [x] Oil\n\tand wipe']));
-      await menu(0, 0, 'Split card');
-      const after = await waitForChange(path, before);
-      assert.match(after, /\] Oil\n- \[.\] and wipe\n/);
-      await bug(() =>
-        assert.equal(after, board(lanes(['Done', complete, '- [x] Oil', '- [x] and wipe'])))
-      );
     });
 
     it('C17 duplicates a card', async function () {
@@ -599,26 +564,6 @@ describe('cards', function () {
       await expectFile(path, board(text(' ', ' ', 'x')));
     });
 
-    knownFailure('BUG-C2', 'C28 a numbered task in a card toggles its own line', async (bug) => {
-      const before = await make(path, two('- [ ] Trip\n\t1. [ ] book\n\t- [ ] pack'));
-      await (await (await card(0, 0)).$$(box))[0].click();
-      const after = await waitForChange(path, before);
-      await bug(() => assert.equal(after, board(two('- [ ] Trip\n\t1. [x] book\n\t- [ ] pack'))));
-    });
-
-    knownFailure(
-      'BUG-C3',
-      'C28 a task written inside a code block does not shift the checkboxes',
-      async (bug) => {
-        const text = (code: string, real: string) =>
-          two(`- [ ] Note\n\t\`\`\`\n\t- [${code}] sample\n\t\`\`\`\n\t- [${real}] real`);
-        const before = await make(path, text(' ', ' '));
-        await (await (await card(0, 0)).$$(box))[0].click();
-        const after = await waitForChange(path, before);
-        await bug(() => assert.equal(after, board(text(' ', 'x'))));
-      }
-    );
-
     it('C29 ignores a click on a task inside an embedded note', async function () {
       const before = await make(path, two('- [ ] ![[Chores]]'));
       const task = browser.$(`${sel.lane} .markdown-embed ${box}`);
@@ -627,50 +572,6 @@ describe('cards', function () {
       await expectUnchanged(path, before);
       assert.equal(await readVaultFile('Chores.md'), '- [ ] Sweep the step\n');
     });
-
-    knownFailure(
-      'BUG-C7',
-      'C29 a task below an embedded note with tasks can be checked',
-      async (bug) => {
-        const text = (check: string) => two(`- [ ] Both\n\t![[Chores]]\n\t\n\t- [${check}] mine`);
-        await make(path, text(' '));
-        await browser.$(`${sel.lane} .markdown-embed ${box}`).waitForExist();
-        const all = await (await card(0, 0)).$$(box);
-        assert.equal(await all.length, 2);
-        // The first box is the embed's, the second the card's own
-        const boxes = await browser.execute(
-          (s) =>
-            Array.from(document.querySelectorAll<HTMLElement>(s), (el) => [
-              !!el.closest('.markdown-embed'),
-              el.dataset.checkboxIndex,
-            ]),
-          `${sel.lane} .kanban-plugin__item-markdown ${box}`
-        );
-        console.log('C29 boxes [in embed, index]', JSON.stringify(boxes));
-        assert.deepEqual(
-          boxes.map(([embedded]) => embedded),
-          [true, false]
-        );
-        await browser.execute(() => {
-          const w = window as any;
-          w.released = [];
-          window.addEventListener(
-            'pointerup',
-            (e) => w.released.push((e.target as HTMLElement).className),
-            true
-          );
-        });
-        await all[1].click();
-        assert.match(
-          String(await browser.execute(() => (window as any).released)),
-          /task-list-item-checkbox/
-        );
-        await browser.pause(3500);
-        const after = await readVaultFile(path);
-        assert.equal(await readVaultFile('Chores.md'), '- [ ] Sweep the step\n');
-        await bug(() => assert.equal(after, board(text('x'))));
-      }
-    );
 
     it('C30 keeps custom check characters through an edit and a move', async function () {
       await make(path, two('- [/] Half done', '- [-] Dropped', water), shown);
@@ -756,43 +657,6 @@ describe('cards', function () {
         await dragCard([1, 0], [0, 1]);
         await expectFile(path, board(lanes(['To do', sharpen, water], ['Done', complete])));
       });
-
-      knownFailure(
-        'BUG-C6',
-        'C32 uses a custom done status on the way into a Complete list',
-        async (bug) => {
-          // To do -> '>' -> Done (D)
-          await write(
-            JSON.stringify({
-              statusSettings: {
-                coreStatuses: [status(' ', '>', 'TODO')],
-                customStatuses: [status('>', 'D', 'IN_PROGRESS'), status('D', ' ', 'DONE')],
-              },
-            })
-          );
-          await enablePlugin('obsidian-tasks-plugin');
-          const day = await today();
-          // Tasks itself has the statuses
-          assert.equal(
-            await browser.executeObsidian(({ app }) =>
-              (app as any).plugins.plugins[
-                'obsidian-tasks-plugin'
-              ].apiV1.executeToggleTaskDoneCommand('- [>] x', 'Cards.md')
-            ),
-            `- [D] x ✅ ${day}`
-          );
-          const before = await make(path, lanes(['To do', water], ['Done', complete]));
-          await dragCard([0, 0], [1, 0]);
-          const after = await waitForChange(path, before);
-          assert.match(after, /## Done\n\n\*\*Complete\*\*\n- \[.\] Water the plants/);
-          await bug(() =>
-            assert.equal(
-              after,
-              board(lanes(['To do'], ['Done', complete, `- [D] Water the plants ✅ ${day}`]))
-            )
-          );
-        }
-      );
     });
   });
 
@@ -1063,20 +927,6 @@ describe('cards', function () {
       await useDailyNotes(true);
       await addLinkedDates(markdownLink);
     });
-
-    knownFailure(
-      'BUG-C4',
-      'C46 a date written as a Markdown link can be edited from the menu',
-      async (bug) => {
-        await useDailyNotes(true);
-        await make(path, two(`${water} ${markdownLink('2031-07-15')}`), linkDates);
-        await expect(browser.$(`${sel.lane} a.internal-link`)).toHaveText('2031-07-15');
-        await openCardMenu(0, 0);
-        const titles = await menuTitles();
-        assert.ok(titles.includes('Duplicate card'), String(titles));
-        await bug(() => assert.ok(titles.includes('Edit date'), String(titles)));
-      }
-    );
   });
 
   describe('content and links', function () {

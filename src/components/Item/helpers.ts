@@ -83,6 +83,19 @@ export function constructDatePicker(
   );
 }
 
+/**
+ * Matches the date the parser found (dateStr) in any of its three written forms, whatever the
+ * linking setting is now. Anchored on dateStr so a mention like @[[Anna]] is never matched.
+ * Returns null when there is no date string.
+ */
+export function getDateRegEx(dateTrigger: string, dateStr?: string) {
+  if (!dateStr) return null;
+  const trigger = escapeRegExpStr(dateTrigger);
+  const date = escapeRegExpStr(dateStr);
+  const contentMatch = `(?:\\{${date}\\}|\\[\\[${date}\\]\\]|\\[${date}\\]\\([^)]+\\))`;
+  return new RegExp(`(^|\\s)${trigger}${contentMatch}`);
+}
+
 interface ConstructMenuDatePickerOnChangeParams {
   stateManager: StateManager;
   boardModifiers: BoardModifiers;
@@ -101,10 +114,7 @@ export function constructMenuDatePickerOnChange({
   const dateFormat = stateManager.getSetting('date-format');
   const shouldLinkDates = stateManager.getSetting('link-date-to-daily-note');
   const dateTrigger = stateManager.getSetting('date-trigger');
-  const contentMatch = shouldLinkDates
-    ? '(?:\\[[^\\]]+\\]\\([^)]+\\)|\\[\\[[^\\]]+\\]\\])'
-    : '{[^}]+}';
-  const dateRegEx = new RegExp(`(^|\\s)${escapeRegExpStr(dateTrigger as string)}${contentMatch}`);
+  const dateRegEx = getDateRegEx(dateTrigger as string, item.data.metadata.dateStr);
 
   return (dates: Date[]) => {
     const date = dates[0];
@@ -115,8 +125,11 @@ export function constructMenuDatePickerOnChange({
 
     let titleRaw = item.data.titleRaw;
 
-    if (hasDate) {
-      titleRaw = item.data.titleRaw.replace(dateRegEx, `$1${dateTrigger}${wrappedDate}`);
+    if (hasDate && dateRegEx) {
+      titleRaw = item.data.titleRaw.replace(
+        dateRegEx,
+        (_, pre: string) => pre + dateTrigger + wrappedDate
+      );
     } else {
       titleRaw = `${item.data.titleRaw} ${dateTrigger}${wrappedDate}`;
     }

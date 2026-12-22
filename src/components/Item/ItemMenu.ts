@@ -14,6 +14,7 @@ import {
   constructMenuDatePickerOnChange,
   constructMenuTimePickerOnChange,
   constructTimePicker,
+  getDateRegEx,
 } from './helpers';
 
 const illegalCharsRegEx = /[\\/:"*?<>|]+/g;
@@ -132,7 +133,7 @@ export function useItemMenu({
               const titles = item.data.titleRaw.split(/[\r\n]+/g).map((t) => t.trim());
               const newItems = await Promise.all(
                 titles.map((title) => {
-                  return stateManager.getNewItem(title, ' ');
+                  return stateManager.getNewItem(title, item.data.checkChar);
                 })
               );
 
@@ -211,16 +212,14 @@ export function useItemMenu({
           i.setIcon('lucide-x')
             .setTitle(t('Remove date'))
             .onClick(() => {
-              const shouldLinkDates = stateManager.getSetting('link-date-to-daily-note');
               const dateTrigger = stateManager.getSetting('date-trigger');
-              const contentMatch = shouldLinkDates
-                ? '(?:\\[[^\\]]+\\]\\([^\\)]+\\)|\\[\\[[^\\]]+\\]\\])'
-                : '{[^}]+}';
-              const dateRegEx = new RegExp(
-                `(^|\\s)${escapeRegExpStr(dateTrigger as string)}${contentMatch}`
+              const dateRegEx = getDateRegEx(
+                dateTrigger as string,
+                item.data.metadata.dateStr
               );
+              if (!dateRegEx) return;
 
-              const titleRaw = item.data.titleRaw.replace(dateRegEx, '').trim();
+              const titleRaw = item.data.titleRaw.replace(dateRegEx, () => '').trim();
 
               boardModifiers.updateItem(path, stateManager.updateItemContent(item, titleRaw));
             });

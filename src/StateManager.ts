@@ -12,6 +12,26 @@ import { BaseFormat, frontmatterKey, shouldRefreshBoard } from './parsers/common
 import { getTaskStatusDone } from './parsers/helpers/inlineMetadata';
 import { defaultDateTrigger, defaultMetadataPosition, defaultTimeTrigger } from './settingHelpers';
 
+// A setting the board does not hold can still change, as it follows another one: the date
+// display format follows the date format, for example. Lists and objects are built anew
+// on every compile, so only plain values are compared
+function compiledValueChanged(
+  oldCompiled: KanbanSettings,
+  newCompiled: KanbanSettings,
+  key: keyof KanbanSettings
+) {
+  const oldValue = oldCompiled?.[key];
+  const newValue = newCompiled?.[key];
+  if (oldValue === newValue) return false;
+  if (
+    (oldValue !== null && typeof oldValue === 'object') ||
+    (newValue !== null && typeof newValue === 'object')
+  ) {
+    return false;
+  }
+  return true;
+}
+
 export class StateManager {
   onEmpty: () => void;
   getGlobalSettings: () => KanbanSettings;
@@ -21,6 +41,9 @@ export class StateManager {
 
   viewSet: Set<KanbanView> = new Set();
   compiledSettings: KanbanSettings = {};
+  // The compiled settings the setting receivers last saw. Parsing a file compiles its
+  // settings before the board reaches setState, so compiledSettings may be newer
+  notifiedSettings: KanbanSettings = null;
 
   app: App;
   state: Board;
@@ -141,6 +164,7 @@ export class StateManager {
         this.settingsNotifiers.forEach((notifiers) => {
           notifiers.forEach((fn) => fn());
         });
+        this.notifiedSettings = this.compiledSettings;
         this.viewSet.forEach((view) => view.initHeaderButtons());
       } catch (e) {
         console.error(e);
@@ -152,6 +176,7 @@ export class StateManager {
   setState(state: Board | ((board: Board) => Board), shouldSave: boolean = true) {
     try {
       const oldSettings = this.state?.data.settings;
+      const oldCompiled = this.notifiedSettings ?? this.compiledSettings;
       const newState = typeof state === 'function' ? state(this.state) : state;
       const newSettings = newState?.data.settings;
 
@@ -185,11 +210,16 @@ export class StateManager {
 
       if (oldSettings !== newSettings && newSettings) {
         this.settingsNotifiers.forEach((notifiers, key) => {
-          if ((!oldSettings && newSettings) || oldSettings[key] !== newSettings[key]) {
+          if (
+            (!oldSettings && newSettings) ||
+            oldSettings[key] !== newSettings[key] ||
+            compiledValueChanged(oldCompiled, this.compiledSettings, key)
+          ) {
             notifiers.forEach((fn) => fn());
           }
         });
       }
+      this.notifiedSettings = this.compiledSettings;
     } catch (e) {
       console.error(e);
       this.setError(e);
@@ -233,7 +263,14 @@ export class StateManager {
   compileSettings(suppliedSettings?: KanbanSettings) {
     const globalKeys = this.getGlobalSetting('metadata-keys') || [];
     const localKeys = this.getSettingRaw('metadata-keys', suppliedSettings) || [];
-    const metadataKeys = Array.from(new Set([...globalKeys, ...localKeys]));
+    // A board key replaces the global one with the same name, in the global key's place
+    const localByName = new Map<string, (typeof localKeys)[number]>();
+    localKeys.forEach((k) => {
+      if (!localByName.has(k.metadataKey)) localByName.set(k.metadataKey, k);
+    });
+    const metadataKeys = Array.from(
+      new Set([...globalKeys.map((k) => localByName.get(k.metadataKey) ?? k), ...localKeys])
+    );
 
     const dateFormat =
       this.getSettingRaw('date-format', suppliedSettings) || getDefaultDateFormat(this.app);

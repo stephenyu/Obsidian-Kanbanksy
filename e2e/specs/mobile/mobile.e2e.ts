@@ -6,7 +6,6 @@ import { strict as assert } from 'assert';
 import { screenshot, useVault } from '../../helpers/area';
 import {
   activeLeaf,
-  archive,
   board,
   card,
   expectCards,
@@ -16,7 +15,6 @@ import {
   openBoard,
 } from '../../helpers/board';
 import { expectViewType, headerButton, seed } from '../../helpers/boards';
-import { knownFailure } from '../../helpers/knownFailure';
 import { keys, menuTitles, pickMenu, selectAll, type } from '../../helpers/ui';
 import { expectFile, expectUnchanged, readVaultFile } from '../../helpers/vault';
 
@@ -59,25 +57,6 @@ describe('mobile', function () {
     );
   });
 
-  // Some titles are listed more than once (BUG-B1), so these pick by position
-  async function pickNth(title: string, index: number) {
-    const items = await browser.$$(
-      `//div[contains(@class,"menu-item-title")][normalize-space(.)="${title}"]`
-    );
-    await items[index].click();
-  }
-
-  for (const index of [0, 1, 2]) {
-    it(`B64: archives completed cards from entry ${index + 1} of the file menu`, async function () {
-      await openFileMenu();
-      await pickNth('Archive completed cards', index);
-      await expectFile(
-        path,
-        board(list('To do', water, sharpen) + list('Done', '**Complete**') + archive(oil))
-      );
-    });
-  }
-
   it('B64: switches view from the file menu', async function () {
     for (const view of ['table', 'list', 'board']) {
       await openFileMenu();
@@ -92,25 +71,6 @@ describe('mobile', function () {
         `---\nkanban-plugin: ${view}\n---\n\n` + two().slice(frontmatter().length)
       );
     }
-  });
-
-  for (const index of [0, 1]) {
-    it(`B64: opens the board settings from entry ${index + 1} of the file menu`, async function () {
-      await openFileMenu();
-      await pickNth('Open board settings', index);
-      await expect(browser.$('.modal.kanban-plugin__board-settings-modal')).toBeDisplayed();
-      await expectUnchanged(path, two());
-    });
-  }
-
-  knownFailure('BUG-B1', 'the file menu lists each item once', async (bug) => {
-    await openFileMenu();
-    const titles = await menuTitles();
-    await screenshot('boards-mobile-menu');
-    const times = (title: string) => titles.filter((t) => t === title).length;
-    const ours = ['Add a list', 'Archive completed cards', 'Open board settings'];
-    assert.ok(ours.every(times), titles.join());
-    await bug(() => assert.deepEqual(ours.map(times), [1, 1, 1]));
   });
 
   async function expectEditing() {

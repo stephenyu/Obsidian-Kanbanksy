@@ -2,7 +2,7 @@ import { insertBlankLine } from '@codemirror/commands';
 import { EditorSelection, Extension, Prec } from '@codemirror/state';
 import { EditorView, ViewUpdate, keymap, placeholder as placeholderExt } from '@codemirror/view';
 import classcat from 'classcat';
-import { EditorPosition, Editor as ObsidianEditor, Platform } from 'obsidian';
+import { EditorPosition, Editor as ObsidianEditor, Platform, Scope } from 'obsidian';
 import { MutableRefObject, useContext, useEffect, useRef } from 'preact/compat';
 import { KanbanView } from 'src/KanbanView';
 import { StateManager } from 'src/StateManager';
@@ -126,6 +126,44 @@ export function MarkdownEditor({
         return undefined;
       }
 
+      // While the editor has focus, this scope sits in front of the app's hotkeys. Without it,
+      // Obsidian's default Mod+Enter hotkey (open link in a new leaf) swallows the key
+      modEnterScope: Scope | null = null;
+      modEnterActive = false;
+
+      activateModEnter() {
+        if (this.modEnterActive || Platform.isMobile) return;
+        const keymap = (this.app as any).keymap;
+        if (!keymap?.pushScope) return;
+        if (!this.modEnterScope) {
+          const scope = new Scope((this.app as any).scope);
+          scope.register(['Mod'], 'Enter', (evt) => {
+            this.modEnterHandler?.(this.cm, evt.shiftKey);
+            return false;
+          });
+          scope.register(['Mod', 'Shift'], 'Enter', (evt) => {
+            this.modEnterHandler?.(this.cm, evt.shiftKey);
+            return false;
+          });
+          this.modEnterScope = scope;
+        }
+        keymap.pushScope(this.modEnterScope);
+        this.modEnterActive = true;
+      }
+
+      deactivateModEnter() {
+        if (!this.modEnterActive) return;
+        this.modEnterActive = false;
+        (this.app as any).keymap?.popScope?.(this.modEnterScope);
+      }
+
+      modEnterHandler: ((cm: EditorView, shift: boolean) => void) | null = null;
+
+      onunload() {
+        this.deactivateModEnter();
+        super.onunload();
+      }
+
       updateBottomPadding() {}
       onUpdate(update: ViewUpdate, changed: boolean) {
         super.onUpdate(update, changed);
@@ -140,6 +178,7 @@ export function MarkdownEditor({
           Prec.highest(
             EditorView.domEventHandlers({
               focus: (evt) => {
+                this.activateModEnter();
                 view.activeEditor = this.owner;
                 if (Platform.isMobile) {
                   view.contentEl.addClass('is-mobile-editing');
@@ -154,6 +193,7 @@ export function MarkdownEditor({
                 return true;
               },
               blur: () => {
+                this.deactivateModEnter();
                 if (Platform.isMobile) {
                   view.contentEl.removeClass('is-mobile-editing');
                   this.app.mobileToolbar.update();
@@ -186,6 +226,16 @@ export function MarkdownEditor({
           return true;
         };
 
+        // The scope above handles Mod+Enter first; this stops the editor keymap from running it twice
+        let scopeHandled = false;
+        this.modEnterHandler = (cm, shift) => {
+          scopeHandled = true;
+          cm.dom.win.setTimeout(() => (scopeHandled = false));
+          makeEnterHandler(true, shift)(cm);
+        };
+        const guard = (mod: boolean, shift: boolean) => (cm: EditorView) =>
+          scopeHandled ? true : makeEnterHandler(mod, shift)(cm);
+
         extensions.push(
           Prec.highest(
             keymap.of([
@@ -197,8 +247,8 @@ export function MarkdownEditor({
               },
               {
                 key: 'Mod-Enter',
-                run: makeEnterHandler(true, false),
-                shift: makeEnterHandler(true, true),
+                run: guard(true, false),
+                shift: guard(true, true),
                 preventDefault: true,
               },
               {

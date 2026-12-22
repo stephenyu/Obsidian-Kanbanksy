@@ -41,6 +41,11 @@ export function InlineMetadata({ item, stateManager }: InlineMetadataProps) {
 
         const isEmoji = m.wrapping === 'emoji-shorthand';
         const val = dataview?.api?.parse(value) ?? value;
+        // Links and lists are shown from the parsed Dataview value, never from raw card text
+        const shownData =
+          Array.isArray(val) || (val && typeof val === 'object' && typeof val.path === 'string')
+            ? { ...data, value: val }
+            : data;
         const isEmojiPriority = isEmoji && key === 'priority';
         const isDate = !!val?.ts;
         const classNameSlug = key.replace(/[^a-zA-Z0-9_]/g, '-');
@@ -74,7 +79,7 @@ export function InlineMetadata({ item, stateManager }: InlineMetadataProps) {
                 <MetadataValue
                   searchQuery={search?.query}
                   dateLabel={isDate ? label : undefined}
-                  data={data}
+                  data={shownData}
                 />
               </span>
             )}
