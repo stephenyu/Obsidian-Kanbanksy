@@ -79,7 +79,6 @@
     "react-cool-onclickoutside": "^1.6.1",
     "react-dom": "npm:@preact/compat",
     "react-fast-compare": "^3.2.2",
-    "rrule": "^2.8.1",
     "unist-util-visit": "^4.1.0"
   },
   "importSort": {
