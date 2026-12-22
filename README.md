@@ -40,6 +40,18 @@ npm run build
 npm run typecheck
 ```
 
+## Test
+
+```sh
+npm test            # unit tests
+npm run test:e2e    # every feature in a sandboxed Obsidian, about 16 minutes
+```
+
+GitHub runs both on every push. On a pull request, the repository owner can comment:
+
+- `/retest boards B40` to run one spec, limited to the tests that match. Specs: `board`, `boards`, `cards`, `primitives`, `settings`, `mobile` and `gates`. Not available on pull requests from forks.
+- `/retest` to run the failed jobs again.
+
 ## Documentation
 
 The [original plugin's documentation](https://publish.obsidian.md/kanban/) applies to boards and settings.
