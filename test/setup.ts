@@ -1,9 +1,3 @@
-import { vi } from 'vitest';
-
-// These packages require('obsidian') themselves, which the alias can't reach
-vi.mock('obsidian-dataview', () => ({ getAPI: (): null => null }));
-vi.mock('obsidian-daily-notes-interface', () => ({}));
-
 // Globals that Obsidian adds to the page
 const g = globalThis as any;
 

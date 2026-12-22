@@ -1,3 +1,9 @@
+import type { DataviewApi } from 'obsidian-dataview';
+
+export function getDataviewApi(): DataviewApi | undefined {
+  return (window as any).DataviewAPI;
+}
+
 const { compare } = new Intl.Collator(undefined, {
   usage: 'sort',
   sensitivity: 'base',

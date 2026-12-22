@@ -4780,14 +4780,6 @@ obsidian-daily-notes-interface@0.8.4:
     obsidian obsidianmd/obsidian-api#master
     tslib "2.1.0"
 
-obsidian-daily-notes-interface@^0.9.4:
-  version "0.9.4"
-  resolved "https://registry.yarnpkg.com/obsidian-daily-notes-interface/-/obsidian-daily-notes-interface-0.9.4.tgz#df085c5aa4c8c2b2b810185d4d9dc24344cb7604"
-  integrity sha512-PILoRtZUB5wEeGnDQAPMlkVlXwDYoxkLR8Wl4STU2zLNwhcq9kKvQexiXi7sfjGlpTnL+LeAOfEVWyeVndneKg==
-  dependencies:
-    obsidian obsidianmd/obsidian-api#master
-    tslib "2.1.0"
-
 obsidian-dataview@^0.5.66:
   version "0.5.66"
   resolved "https://registry.yarnpkg.com/obsidian-dataview/-/obsidian-dataview-0.5.66.tgz#d82443fb29a6169b929094e77a674faafdb25b09"

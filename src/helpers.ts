@@ -1,12 +1,26 @@
-import { App, TFile } from 'obsidian';
-import { getDailyNoteSettings, getDateFromFile } from 'obsidian-daily-notes-interface';
+import { App, TFile, moment } from 'obsidian';
 
 import { frontmatterKey } from './parsers/common';
 
-export function gotoNextDailyNote(app: App, file: TFile) {
-  const date = getDateFromFile(file as any, 'day');
+// The Periodic Notes plugin takes over daily notes when its own are turned on
+function getDailyNoteSettings(app: App): { format: string; folder: string } {
+  const periodic = (app as any).plugins.getPlugin('periodic-notes')?.settings?.daily;
+  const settings = periodic?.enabled
+    ? periodic
+    : (app as any).internalPlugins.getPluginById('daily-notes')?.instance?.options;
 
-  if (!date || !date.isValid()) {
+  return { format: settings?.format || 'YYYY-MM-DD', folder: settings?.folder?.trim() || '' };
+}
+
+function getDailyNoteDate(app: App, file: TFile) {
+  const format = getDailyNoteSettings(app).format.split('/').pop();
+  return moment(file.basename, format, true);
+}
+
+export function gotoNextDailyNote(app: App, file: TFile) {
+  const date = getDailyNoteDate(app, file);
+
+  if (!date.isValid()) {
     return;
   }
 
@@ -16,9 +30,9 @@ export function gotoNextDailyNote(app: App, file: TFile) {
 }
 
 export function gotoPrevDailyNote(app: App, file: TFile) {
-  const date = getDateFromFile(file as any, 'day');
+  const date = getDailyNoteDate(app, file);
 
-  if (!date || !date.isValid()) {
+  if (!date.isValid()) {
     return;
   }
 
@@ -28,7 +42,7 @@ export function gotoPrevDailyNote(app: App, file: TFile) {
 }
 
 export function buildLinkToDailyNote(app: App, dateStr: string) {
-  const dailyNoteSettings = getDailyNoteSettings();
+  const dailyNoteSettings = getDailyNoteSettings(app);
   const shouldUseMarkdownLinks = !!(app.vault as any).getConfig('useMarkdownLinks');
 
   if (shouldUseMarkdownLinks) {

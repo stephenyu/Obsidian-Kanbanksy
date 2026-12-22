@@ -1,10 +1,10 @@
 import { isPlainObject } from 'is-plain-object';
 import { TFile } from 'obsidian';
-import { getAPI } from 'obsidian-dataview';
 import { StateManager } from 'src/StateManager';
 import { Board, Item } from 'src/components/types';
 
 import { diff, diffApply } from '../helpers/patch';
+import { getDataviewApi } from '../helpers/util';
 import { BaseFormat } from './common';
 import {
   astToUnhydratedBoard,
@@ -48,7 +48,7 @@ export class ListFormat implements BaseFormat {
     const { ast, settings, frontmatter } = parseMarkdown(this.stateManager, md);
     const newBoard = astToUnhydratedBoard(this.stateManager, settings, frontmatter, ast, md);
     const { state } = this.stateManager;
-    const dv = getAPI();
+    const dv = getDataviewApi();
 
     if (!this.stateManager.hasError() && state) {
       const ops = diff(

@@ -73,7 +73,6 @@
     "micromark-util-character": "^1.1.0",
     "micromark-util-types": "^1.0.1",
     "monkey-around": "^2.1.0",
-    "obsidian-daily-notes-interface": "^0.9.4",
     "preact": "^10.8.2",
     "react": "npm:@preact/compat",
     "react-colorful": "^5.6.1",
