@@ -11,6 +11,7 @@ const settle = () => new Promise((res) => window.setTimeout(res, 50));
 export async function openBoard(md: string, { useTab = false } = {}) {
   let disk = md;
   const noop = () => {};
+  let onModify: (file: TFile) => void;
   const app: any = {
     workspace: {
       on: noop,
@@ -20,14 +21,16 @@ export async function openBoard(md: string, { useTab = false } = {}) {
       unregisterHoverLinkSource: noop,
     },
     vault: {
-      on: noop,
+      on: (name: string, fn: typeof onModify) => {
+        if (name === 'modify') onModify = fn;
+      },
       getConfig: (key: string) => (key === 'useTab' ? useTab : undefined),
       read: async () => disk,
       modify: async (_file: TFile, data: string) => {
         disk = data;
       },
     },
-    metadataCache: { on: noop, getFirstLinkpathDest: noop, getFileCache: noop },
+    metadataCache: { on: noop, getFirstLinkpathDest: noop, getFileCache: noop, resolvedLinks: {} },
     fileManager: { processFrontMatter: noop },
     internalPlugins: { plugins: {} },
     plugins: { plugins: {}, enabledPlugins: new Set() },
@@ -78,6 +81,19 @@ export async function openBoard(md: string, { useTab = false } = {}) {
     disk: () => disk,
     // The file changes elsewhere while the board is open
     changeOnDisk: (data: string) => read(data),
+    // Notes the board links to, as Obsidian keeps them. Undefined before it has read the board
+    setLinks(...paths: string[]) {
+      app.metadataCache.resolvedLinks[file.path] = Object.fromEntries(paths.map((p) => [p, 1]));
+    },
+    // Another note changes. Returns whether the board was parsed again
+    changeNote(path: string) {
+      const parse = vi.spyOn(plugin.getStateManager(file).parser, 'mdToBoard');
+      onModify(path === file.path ? file : Object.assign(new TFile(), { path }));
+      const parsed = parse.mock.calls.length > 0;
+      parse.mockRestore();
+      return parsed;
+    },
+    fail: () => plugin.getStateManager(file).setError(new Error('Invented')),
     // Something on the board is used without changing it. Returns what the board asked to
     // save, or undefined if it didn't ask
     save(): string | undefined {
