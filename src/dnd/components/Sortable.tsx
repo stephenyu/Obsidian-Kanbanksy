@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useContext, useEffect, useMemo, useRef } from 'preact/hooks';
 
 import { SortManager } from '../managers/SortManager';
 import { Axis, WithChildren } from '../types';

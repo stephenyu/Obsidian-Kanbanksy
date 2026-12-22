@@ -124,30 +124,6 @@ export function getValueIndex(
   return index;
 }
 
-function getIntersectionRatio(hitboxA: Hitbox, hitboxB: Hitbox): number {
-  const aWidth = hitboxA[2] - hitboxA[0];
-  const bWidth = hitboxB[2] - hitboxB[0];
-  const aHeight = hitboxA[3] - hitboxA[1];
-  const bHeight = hitboxB[3] - hitboxB[1];
-  const top = Math.max(hitboxB[1], hitboxA[1]);
-  const left = Math.max(hitboxB[0], hitboxA[0]);
-  const right = Math.min(hitboxB[2], hitboxA[2]);
-  const bottom = Math.min(hitboxB[3], hitboxA[3]);
-  const width = right - left;
-  const height = bottom - top;
-
-  if (left < right && top < bottom) {
-    const targetArea = bWidth * bHeight;
-    const entryArea = aWidth * aHeight;
-    const intersectionArea = width * height;
-    const intersectionRatio = intersectionArea / (targetArea + entryArea - intersectionArea);
-
-    return Number(intersectionRatio.toFixed(4));
-  }
-
-  return 0;
-}
-
 export function getScrollIntersection(
   entities: Entity[],
   target: Hitbox,
