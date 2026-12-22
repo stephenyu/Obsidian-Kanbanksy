@@ -321,6 +321,13 @@ describe('other losses', () => {
     ['a checked card with no text', board(list('Todo', '- [x] '))],
     ['(0) at the end of a list title', plain.replace('Todo', 'Version (0)')],
     ['an empty archive', board(list('Todo', '- [ ] a') + archive(''))],
+    ['an HTML entity at the end of a card', board(list('Todo', '- [ ] Salt &amp;'))],
+    ['an HTML entity at the end of a line', board(list('Todo', '- [ ] Salt &amp;', '    b &gt;'))],
+    ['an HTML entity at the end of a list title', plain.replace('Todo', 'Salt &amp;')],
+    [
+      'an HTML entity at the end of an archived card',
+      board(list('Todo', '- [ ] a') + archive('- [x] Salt &#38;')),
+    ],
   ];
 
   for (const [name, md] of cases) {

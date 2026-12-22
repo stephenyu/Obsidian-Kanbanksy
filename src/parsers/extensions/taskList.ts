@@ -1,13 +1,17 @@
 import { factorySpace } from 'micromark-factory-space';
 import { markdownLineEndingOrSpace, markdownSpace } from 'micromark-util-character';
-import { codes } from 'micromark-util-symbol/codes.js';
-import { types } from 'micromark-util-symbol/types.js';
 import { Effects, Extension, State, Token } from 'micromark-util-types';
+
+const openBracket = '['.charCodeAt(0);
+const closeBracket = ']'.charCodeAt(0);
+// micromark's code for the start or end of the text
+const eof: number = null;
+const whitespace = 'whitespace';
 
 const tasklistCheck = { tokenize: tokenizeTasklistCheck };
 
 export const gfmTaskListItem: Extension = {
-  text: { [codes.leftSquareBracket]: tasklistCheck },
+  text: { [openBracket]: tasklistCheck },
 };
 
 function tokenizeTasklistCheck(effects: Effects, ok: State, nok: State) {
@@ -18,7 +22,7 @@ function tokenizeTasklistCheck(effects: Effects, ok: State, nok: State) {
   function open(code: number) {
     if (
       // Exit if there’s stuff before.
-      self.previous !== codes.eof ||
+      self.previous !== eof ||
       // Exit if not in the first content that is the first child of a list
       // item.
       !self._gfmTasklistFirstContentOfListItem
@@ -42,7 +46,7 @@ function tokenizeTasklistCheck(effects: Effects, ok: State, nok: State) {
       return close;
     }
 
-    if (code !== codes.rightSquareBracket) {
+    if (code !== closeBracket) {
       effects.enter('taskListCheckValueChecked' as any);
       effects.consume(code);
       effects.exit('taskListCheckValueChecked' as any);
@@ -54,7 +58,7 @@ function tokenizeTasklistCheck(effects: Effects, ok: State, nok: State) {
 
   /** @type {State} */
   function close(code: number) {
-    if (code === codes.rightSquareBracket) {
+    if (code === closeBracket) {
       effects.enter('taskListCheckMarker' as any);
       effects.consume(code);
       effects.exit('taskListCheckMarker' as any);
@@ -70,16 +74,13 @@ function tokenizeTasklistCheck(effects: Effects, ok: State, nok: State) {
 function spaceThenNonSpace(effects: Effects, ok: State, nok: State) {
   const self = this;
 
-  return factorySpace(effects, after, types.whitespace);
+  return factorySpace(effects, after, whitespace);
 
   /** @type {State} */
   function after(code: number) {
     const tail = self.events[self.events.length - 1];
 
-    return tail &&
-      tail[1].type === types.whitespace &&
-      code !== codes.eof &&
-      !markdownLineEndingOrSpace(code)
+    return tail && tail[1].type === whitespace && code !== eof && !markdownLineEndingOrSpace(code)
       ? ok(code)
       : nok(code);
   }
