@@ -6,10 +6,7 @@ const lang: Partial<Lang> = {
   'Open as kanban board': 'Открыть как Kanban-доску',
   'Create new board': 'Создать новую доску',
   'Archive completed cards in active board': 'Архивировать завершённые карточки в активной доске',
-  'Error: current file is not a Kanban board': 'Ошибка: текущий файл не является Kanban-доской',
   'Convert empty note to Kanban': 'Конвертировать пустую заметку в Kanban',
-  'Error: cannot create Kanban, the current note is not empty':
-    'Ошибка: невозможно создать Kanban, текущая заметка не пуста',
   'New kanban board': 'Новая Kanban-доска',
   'Untitled Kanban': 'Безымянная Kanban-доска',
   'Toggle between Kanban and markdown mode': 'Переключиться между Kanban и markdown режимами',
@@ -18,18 +15,10 @@ const lang: Partial<Lang> = {
   'Open as markdown': 'Открыть как markdown',
   'Open board settings': 'Открыть настройки доски',
   'Archive completed cards': 'Архивировать завершённые карточки',
-  'Something went wrong': 'Что-то пошло не так',
-  'You may wish to open as markdown and inspect or edit the file.':
-    'Вы можете открыть файл как markdown и проверить или отредактировать его.',
-  'Are you sure you want to archive all completed cards on this board?':
-    'Вы уверены, что хотите архивировать все завершёённые карточки в этой доске?',
 
   // parser.ts
   Complete: 'Выполнено',
   Archive: 'Архивировать',
-  'Invalid Kanban file: problems parsing frontmatter':
-    'Неверный файл Kanban: не удаётся парсинг frontmatter',
-  "I don't know how to interpret this line:": 'Я не знаю, как интерпретировать эту строку:',
   Untitled: 'Без имени', // auto-created column
 
   // settingHelpers.ts
@@ -160,7 +149,6 @@ const lang: Partial<Lang> = {
 
   // components/Item/ItemForm.tsx
   'Card title...': 'Заголовок карточки...',
-  'Add card': 'Добавить карточку',
   'Add a card': 'Добавить карточку',
 
   // components/Item/ItemMenu.ts
@@ -179,18 +167,15 @@ const lang: Partial<Lang> = {
   'Copy link to card': 'Скопировать ссылку на карточку',
   'Insert card before': 'Вставить карточку до',
   'Insert card after': 'Вставить карточку после',
-  'Add label': 'Добавить ярлык',
   'Move to top': 'Переместить вверх',
   'Move to bottom': 'Переместить вниз',
 
   // components/Lane/LaneForm.tsx
-  'Enter list title...': 'Введите заголовок списка...',
   'Mark cards in this list as complete': 'Отметить карточки в этом списке как завершённые',
   'Add list': 'Добавить список',
   'Add a list': 'Добавить список',
 
   // components/Lane/LaneHeader.tsx
-  'Move list': 'Переместить список',
   Close: 'Закрыть',
 
   // components/Lane/LaneMenu.tsx
@@ -213,8 +198,6 @@ const lang: Partial<Lang> = {
   'Sort by date': 'Сортировать по дате',
 
   // components/helpers/renderMarkdown.ts
-  'Unable to find': 'Невозможно найти',
-  'Open in default app': 'Открыть в приложении по умолчанию',
 
   // components/Editor/MarkdownEditor.tsx
   Submit: 'Сохранить',

@@ -34,11 +34,13 @@ import { t } from './lang/helpers';
 import KanbanPlugin from './main';
 import { frontmatterKey } from './parsers/common';
 import {
-  createSearchSelect,
+  addPathPicker,
   defaultDateTrigger,
   defaultMetadataPosition,
   defaultTimeTrigger,
-  getListOptions,
+  getFolderPaths,
+  getTemplatePaths,
+  getTemplateWarning,
 } from './settingHelpers';
 import { cleanUpDateSettings, renderDateSettings } from './settings/DateColorSettings';
 import { cleanupMetadataSettings, renderMetadataSettings } from './settings/MetadataSettings';
@@ -198,8 +200,6 @@ export class SettingsManager {
 
   constructUI(contentEl: HTMLElement, heading: string, local: boolean) {
     this.win = contentEl.win;
-
-    const { templateFiles, vaultFolders, templateWarning } = getListOptions(this.app);
 
     contentEl.createEl('h3', { text: heading });
 
@@ -451,12 +451,12 @@ export class SettingsManager {
       .setName(t('Note template'))
       .setDesc(t('This template will be used when creating new notes from Kanban cards.'))
       .then(
-        createSearchSelect({
-          choices: templateFiles,
+        addPathPicker({
+          getPaths: getTemplatePaths,
           key: 'new-note-template',
-          warningText: templateWarning,
+          warningText: getTemplateWarning(this.app),
           local,
-          placeHolderStr: t('No template'),
+          placeholder: t('No template'),
           manager: this,
         })
       );
@@ -469,11 +469,11 @@ export class SettingsManager {
         )
       )
       .then(
-        createSearchSelect({
-          choices: vaultFolders,
+        addPathPicker({
+          getPaths: getFolderPaths,
           key: 'new-note-folder',
           local,
-          placeHolderStr: t('Default folder'),
+          placeholder: t('Default folder'),
           manager: this,
         })
       );

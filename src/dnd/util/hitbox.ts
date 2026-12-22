@@ -124,42 +124,6 @@ export function getValueIndex(
   return index;
 }
 
-function getIntersectionRatio(hitboxA: Hitbox, hitboxB: Hitbox): number {
-  const aWidth = hitboxA[2] - hitboxA[0];
-  const bWidth = hitboxB[2] - hitboxB[0];
-  const aHeight = hitboxA[3] - hitboxA[1];
-  const bHeight = hitboxB[3] - hitboxB[1];
-  const top = Math.max(hitboxB[1], hitboxA[1]);
-  const left = Math.max(hitboxB[0], hitboxA[0]);
-  const right = Math.min(hitboxB[2], hitboxA[2]);
-  const bottom = Math.min(hitboxB[3], hitboxA[3]);
-  const width = right - left;
-  const height = bottom - top;
-
-  if (left < right && top < bottom) {
-    const targetArea = bWidth * bHeight;
-    const entryArea = aWidth * aHeight;
-    const intersectionArea = width * height;
-    const intersectionRatio = intersectionArea / (targetArea + entryArea - intersectionArea);
-
-    return Number(intersectionRatio.toFixed(4));
-  }
-
-  return 0;
-}
-
-export function rectIntersection(entities: Entity[], target: Hitbox) {
-  const intersections = entities.map((entity) => getIntersectionRatio(entity.getHitbox(), target));
-
-  const maxValueIndex = getMaxValueIndex(intersections);
-
-  if (intersections[maxValueIndex] <= 0) {
-    return null;
-  }
-
-  return entities[maxValueIndex] ? entities[maxValueIndex] : null;
-}
-
 export function getScrollIntersection(
   entities: Entity[],
   target: Hitbox,
@@ -224,23 +188,6 @@ export function distanceBetween(p1: Coordinates, p2: Coordinates) {
   return Math.sqrt(Math.pow(p1.x - p2.x, 2) + Math.pow(p1.y - p2.y, 2));
 }
 
-export function closestCorners(entities: Entity[], target: Hitbox) {
-  const corners = cornersOfRectangle(target);
-
-  const distances = entities.map((entity) => {
-    const entryCorners = cornersOfRectangle(entity.getHitbox());
-    const distances = corners.reduce((accumulator, corner, index) => {
-      return accumulator + distanceBetween(entryCorners[index], corner);
-    }, 0);
-
-    return Number((distances / 4).toFixed(4));
-  });
-
-  const minValueIndex = getMinValueIndex(distances);
-
-  return entities[minValueIndex] ? entities[minValueIndex] : null;
-}
-
 /**
  * Returns the coordinates of the center of a given ClientRect
  */
@@ -251,19 +198,8 @@ function centerOfRectangle(hitbox: Hitbox): Coordinates {
   };
 }
 
-/**
- * Returns the closest rectangle from an array of rectangles to the center of a given
- * rectangle.
- */
-export function closestCenter(entities: Entity[], target: Hitbox) {
-  const centerRect = centerOfRectangle(target);
-  const distances = entities.map((entity) =>
-    distanceBetween(centerOfRectangle(entity.getHitbox()), centerRect)
-  );
-
-  const minValueIndex = getMinValueIndex(distances);
-
-  return entities[minValueIndex] ? entities[minValueIndex] : null;
+export function hitboxesOverlap(a: Hitbox, b: Hitbox) {
+  return a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
 }
 
 export function getBestIntersect(
@@ -326,50 +262,6 @@ export function adjustHitboxForMovement(
   const yShift = Math.trunc((position.y - origin.y) * 100) / 100;
 
   return [hitbox[0] + xShift, hitbox[1] + yShift, hitbox[2] + xShift, hitbox[3] + yShift];
-}
-
-export function getScrollIntersectionDiff(
-  prev: [Entity, number][],
-  next: [Entity, number][]
-): {
-  add: [Entity, number][];
-  update: [Entity, number][];
-  remove: [Entity, number][];
-} {
-  const add: [Entity, number][] = [];
-  const remove: [Entity, number][] = [];
-  const update: [Entity, number][] = [];
-
-  const inPrev: Record<string, [Entity, number]> = {};
-  const inNext: Record<string, [Entity, number]> = {};
-
-  prev.forEach((intersection) => {
-    inPrev[intersection[0].entityId] = intersection;
-  });
-
-  next.forEach((intersection) => {
-    const id = intersection[0].entityId;
-
-    if (!inPrev[id]) {
-      add.push(intersection);
-    } else if (inPrev[id][1] !== intersection[1]) {
-      update.push(intersection);
-    }
-
-    inNext[id] = intersection;
-  });
-
-  prev.forEach((intersection) => {
-    if (!inNext[intersection[0].entityId]) {
-      remove.push(intersection);
-    }
-  });
-
-  return {
-    add,
-    update,
-    remove,
-  };
 }
 
 export function getHitboxDimensions(hitbox: Hitbox, margin: Hitbox = [0, 0, 0, 0]) {

@@ -6,11 +6,7 @@ const lang: Partial<Lang> = {
   'Open as kanban board': 'カンバンボードとして開く',
   'Create new board': 'カンバンボードを新規作成',
   'Archive completed cards in active board': 'アクティブボードの完了したカードをアーカイブ',
-  'Error: current file is not a Kanban board':
-    'エラー: 現在のファイルはカンバンボードではありません',
   'Convert empty note to Kanban': '空のノートをカンバンに変換',
-  'Error: cannot create Kanban, the current note is not empty':
-    'エラー: 現在開いているノートは空であり、カンバンを作成できません',
   'New kanban board': '新規カンバンボード',
   'Untitled Kanban': '無題のカンバン',
   'Toggle between Kanban and markdown mode': 'カンバンとマークダウンのモードを切り替える',
@@ -19,18 +15,10 @@ const lang: Partial<Lang> = {
   'Open as markdown': 'マークダウンとして開く',
   'Open board settings': 'ボード設定を開く',
   'Archive completed cards': '完了したカードをアーカイブ',
-  'Something went wrong': 'エラーが発生しました',
-  'You may wish to open as markdown and inspect or edit the file.':
-    'マークダウンとしてファイルを開いて調査するか編集することをおすすめします。',
-  'Are you sure you want to archive all completed cards on this board?':
-    'このボードに含まれるすべての完了したカードをアーカイブしますか？',
 
   // parser.ts
   Complete: '完了',
   Archive: 'アーカイブ',
-  'Invalid Kanban file: problems parsing frontmatter':
-    '無効なカンバンファイル: フロントマターのパースに問題があります',
-  "I don't know how to interpret this line:": 'この行をどう解釈すればよいか分かりません',
   Untitled: '無題', // auto-created column
 
   // settingHelpers.ts
@@ -134,7 +122,6 @@ const lang: Partial<Lang> = {
 
   // components/Item/ItemForm.tsx
   'Card title...': 'カードタイトル…',
-  'Add card': 'カードを追加',
   'Add a card': 'カードを追加',
 
   // components/Item/ItemMenu.ts
@@ -153,13 +140,11 @@ const lang: Partial<Lang> = {
   'Copy link to card': 'カードへのリンクをコピー',
 
   // components/Lane/LaneForm.tsx
-  'Enter list title...': 'リストタイトルを編集…',
   'Mark cards in this list as complete': 'このリストに含まれるカードを完了としてマークする',
   'Add list': 'リストを追加',
   'Add a list': 'リストを追加',
 
   // components/Lane/LaneHeader.tsx
-  'Move list': 'リストを移動',
   Close: '閉じる',
 
   // components/Lane/LaneMenu.tsx
@@ -178,8 +163,6 @@ const lang: Partial<Lang> = {
   'Delete list': 'リストを削除',
 
   // components/helpers/renderMarkdown.ts
-  'Unable to find': '見つかりません',
-  'Open in default app': 'デフォルトアプリで開く',
 };
 
 export default lang;

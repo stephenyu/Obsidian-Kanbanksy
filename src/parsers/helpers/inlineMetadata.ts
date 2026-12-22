@@ -49,9 +49,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 import { TFile } from 'obsidian';
-import { RRule } from 'rrule';
 import { Item } from 'src/components/types';
 import { t } from 'src/lang/helpers';
+
+import { matchRecurrence } from './recurrence';
 
 export enum Priority {
   Highest = '0',
@@ -445,9 +446,10 @@ function extractSpecialTaskFields(line: string): InlineField[] {
 
     if (key === 'priority') value = iconToPriority(value);
     else if (key === 'repeat') {
-      const originalLen = value.length;
-      value = RRule.fromText(value).toText();
-      end -= originalLen - value.length;
+      const rule = matchRecurrence(value);
+      if (!rule) continue;
+      end -= value.length - rule.length;
+      value = rule;
     }
 
     results.push({

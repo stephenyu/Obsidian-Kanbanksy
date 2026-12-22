@@ -1,4 +1,3 @@
-@import 'choices.js/public/assets/styles/choices.css';
 @import './components/Editor/flatpickr/flatpickr.min.css';
 
 .workspace-leaf-content[data-type='kanbanksy'] {
@@ -365,7 +364,6 @@ button.kanban-plugin__search-cancel-button .kanban-plugin__icon {
   padding: 10px;
 }
 
-.kanban-plugin__item-input-actions,
 .kanban-plugin__lane-input-actions {
   display: flex;
   align-items: flex-start;
@@ -378,7 +376,6 @@ button.kanban-plugin__search-cancel-button .kanban-plugin__icon {
   }
 }
 
-button.kanban-plugin__item-action-add,
 button.kanban-plugin__lane-action-add {
   background-color: var(--interactive-accent);
   color: var(--text-on-accent);
@@ -532,11 +529,6 @@ div.kanban-plugin__lane-title-count.wip-exceeded {
     padding: 0;
   }
 }
-
-.kanban-plugin__lane-action-wrapper,
-.kanban-plugin__item-edit-archive-button,
-.kanban-plugin__item-settings-actions .kanban-plugin__icon,
-.kanban-plugin__item-edit-archive-button > .kanban-plugin__icon,
 .kanban-plugin__item-prefix-button > .kanban-plugin__icon,
 .kanban-plugin__item-postfix-button > .kanban-plugin__icon,
 .kanban-plugin__lane-settings-button > .kanban-plugin__icon {
@@ -555,11 +547,6 @@ button.kanban-plugin__lane-settings-button + button.kanban-plugin__lane-settings
 .kanban-plugin__lane-settings-button svg {
   width: 1em;
   height: 1em;
-}
-
-.kanban-plugin__lane-items-wrapper {
-  margin: 4px;
-  height: 100%;
 }
 
 .kanban-plugin__lane-items {
@@ -786,12 +773,6 @@ button.kanban-plugin__new-item-button {
     }
   }
 }
-
-.kanban-plugin__embed-link-wrapper {
-  padding: 2px;
-  float: right;
-}
-
 .kanban-plugin__item-metadata-wrapper:not(:empty) {
   background-color: var(--background-primary-alt);
   padding-inline: 8px;
@@ -831,8 +812,7 @@ button.kanban-plugin__new-item-button {
   text-decoration: none;
 }
 
-.kanban-plugin__item-task-inline-metadata-item,
-.kanban-plugin__item-task-metadata-item {
+.kanban-plugin__item-task-inline-metadata-item {
   display: inline-flex;
   margin-block: 3px 0;
   margin-inline: 0 6px;
@@ -974,67 +954,6 @@ button.kanban-plugin__item-postfix-button.is-enabled,
   opacity: 1;
 }
 
-.kanban-plugin__item-settings-actions {
-  padding: 5px;
-  display: flex;
-}
-
-.kanban-plugin__item-settings-actions > button {
-  line-height: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.75rem;
-  width: 100%;
-}
-
-.kanban-plugin__lane-action-wrapper button > .kanban-plugin__icon,
-.kanban-plugin__item-settings-actions button > .kanban-plugin__icon {
-  margin-inline-end: 5px;
-}
-
-.kanban-plugin__item-settings-actions > button:first-child,
-.kanban-plugin__lane-action-wrapper > button:first-child {
-  margin-inline-end: 2.5px;
-}
-
-.kanban-plugin__item-settings-actions > button:last-child,
-.kanban-plugin__lane-action-wrapper > button:last-child {
-  margin-inline-start: 2.5px;
-}
-
-.kanban-plugin__archive-lane-button,
-.kanban-plugin__item-button-archive {
-  color: var(--text-muted);
-  border: 1px solid var(--background-modifier-border);
-}
-
-.kanban-plugin__archive-lane-button:hover,
-.kanban-plugin__item-button-archive:hover {
-  color: var(--text-normal);
-}
-
-.kanban-plugin__item-button-delete {
-  border: 1px solid rgba(var(--background-modifier-error-rgb), 0.15);
-  color: rgba(var(--background-modifier-error-rgb), 1);
-}
-
-.kanban-plugin__item-button-delete:hover {
-  background-color: rgba(var(--background-modifier-error-rgb), 0.2);
-  color: var(--text-error);
-}
-
-.theme-dark .kanban-plugin__item-button-delete {
-  background-color: transparent;
-  border: 1px solid rgba(var(--background-modifier-error-rgb), 1);
-  color: var(--text-error);
-}
-
-.theme-dark .kanban-plugin__item-button-delete:hover {
-  background-color: rgba(var(--background-modifier-error-rgb), 1);
-  color: var(--text-error);
-}
-
 .kanban-plugin__checkbox-wrapper {
   border-top: 1px solid var(--background-modifier-border);
   border-bottom: 1px solid var(--background-modifier-border);
@@ -1079,36 +998,6 @@ button.kanban-plugin__item-postfix-button.is-enabled,
 
 .theme-dark .kanban-plugin__action-confirm-wrapper {
   border: 1px solid rgba(var(--background-modifier-error-rgb), 1);
-}
-
-.kanban-plugin__delete-lane-button,
-.kanban-plugin__archive-lane-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.75rem;
-  width: 50%;
-}
-
-.kanban-plugin__delete-lane-button {
-  border: 1px solid rgba(var(--background-modifier-error-rgb), 0.15);
-  color: rgba(var(--background-modifier-error-rgb), 1);
-}
-
-.kanban-plugin__delete-lane-button:hover {
-  background-color: rgba(var(--background-modifier-error-rgb), 0.2);
-  color: var(--text-error);
-}
-
-.theme-dark .kanban-plugin__delete-lane-button {
-  background-color: transparent;
-  border: 1px solid rgba(var(--background-modifier-error-rgb), 1);
-  color: var(--text-error);
-}
-
-.theme-dark .kanban-plugin__delete-lane-button:hover {
-  background-color: rgba(var(--background-modifier-error-rgb), 1);
-  color: var(--text-error);
 }
 
 .kanban-plugin__action-confirm-text {
@@ -1165,68 +1054,6 @@ button.kanban-plugin__cancel-action-button {
 .kanban-plugin__board-settings-modal .setting-item-control {
   min-width: 300px;
   flex-shrink: 0;
-}
-
-.kanban-plugin__board-settings-modal .choices {
-  width: 100%;
-  text-align: left;
-}
-
-.kanban-plugin__board-settings-modal .choices[data-type*='select-one'] .choices__inner {
-  background-color: var(--background-primary);
-  border-color: var(--background-modifier-border);
-  padding: 0;
-  min-height: 0;
-}
-
-.kanban-plugin__board-settings-modal .choices[data-type*='select-one'] .choices__input {
-  background-color: var(--background-primary);
-  border-bottom-color: var(--background-modifier-border);
-  font-size: 14px;
-}
-
-.kanban-plugin__board-settings-modal .choices__input {
-  border-radius: 0;
-  border-top: none;
-  border-left: none;
-  border-right: none;
-}
-
-.kanban-plugin__board-settings-modal .choices__list[role='listbox'] {
-  overflow-x: hidden;
-}
-
-.kanban-plugin__board-settings-modal .choices__list--single {
-  padding-block: 4px;
-  padding-inline: 6px 20px;
-}
-
-.kanban-plugin__board-settings-modal .is-open .choices__list--dropdown,
-.kanban-plugin__board-settings-modal .choices__list--dropdown {
-  background-color: var(--background-primary);
-  border-color: var(--background-modifier-border);
-  word-break: normal;
-  max-height: 200px;
-  display: flex;
-  flex-direction: column;
-}
-
-.kanban-plugin__board-settings-modal .choices__list--dropdown .choices__item--selectable:after {
-  display: none;
-}
-
-.kanban-plugin__board-settings-modal .choices__list--dropdown .choices__item--selectable {
-  padding-block: 4px;
-  padding-inline: 6px;
-}
-
-.kanban-plugin__board-settings-modal .choices__list--dropdown .choices__item.is-highlighted {
-  background-color: var(--background-primary-alt);
-}
-
-.kanban-plugin__board-settings-modal .choices__placeholder {
-  opacity: 1;
-  color: var(--text-muted);
 }
 
 .kanban-plugin__board-settings-modal .error {
@@ -1632,10 +1459,6 @@ button.kanban-plugin__cancel-action-button {
 
 .kanban-plugin__metadata-setting-desc {
   font-size: 14px;
-}
-
-.kanban-plugin__setting-button-spacer {
-  visibility: hidden;
 }
 
 .kanban-plugin__setting-item-label {

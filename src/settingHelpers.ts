@@ -1,8 +1,6 @@
-import Choices, { Choices as IChoices } from 'choices.js';
-import update from 'immutability-helper';
-import { App, Setting, TFile, TFolder, Vault } from 'obsidian';
+import { App, ButtonComponent, FuzzySuggestModal, Setting, TFile, TFolder, Vault } from 'obsidian';
 
-import { KanbanSettings, SettingsManager } from './Settings';
+import { SettingsManager } from './Settings';
 import { getTemplatePlugins } from './components/helpers';
 import { t } from './lang/helpers';
 
@@ -10,172 +8,109 @@ export const defaultDateTrigger = '@';
 export const defaultTimeTrigger = '@@';
 export const defaultMetadataPosition = 'body';
 
-export function getFolderChoices(app: App) {
-  const folderList: IChoices.Choice[] = [];
+export function getFolderPaths(app: App) {
+  const paths: string[] = [];
 
   Vault.recurseChildren(app.vault.getRoot(), (f) => {
-    if (f instanceof TFolder) {
-      folderList.push({
-        value: f.path,
-        label: f.path,
-        selected: false,
-        disabled: false,
-      });
-    }
+    if (f instanceof TFolder) paths.push(f.path);
   });
 
-  return folderList;
+  return paths;
 }
 
-export function getTemplateChoices(app: App, folderStr?: string) {
-  const fileList: IChoices.Choice[] = [];
+export function getTemplatePaths(app: App) {
+  const { templateFolder } = getTemplatePlugins(app);
+  const folder = templateFolder ? app.vault.getAbstractFileByPath(templateFolder) : null;
+  const paths: string[] = [];
 
-  let folder = folderStr ? app.vault.getAbstractFileByPath(folderStr) : null;
-
-  if (!folder || !(folder instanceof TFolder)) {
-    folder = app.vault.getRoot();
-  }
-
-  Vault.recurseChildren(folder as TFolder, (f) => {
-    if (f instanceof TFile) {
-      fileList.push({
-        value: f.path,
-        label: f.basename,
-        selected: false,
-        disabled: false,
-      });
-    }
+  Vault.recurseChildren(folder instanceof TFolder ? folder : app.vault.getRoot(), (f) => {
+    if (f instanceof TFile) paths.push(f.path);
   });
 
-  return fileList;
+  return paths;
 }
 
-export function getListOptions(app: App) {
-  const { templateFolder, templatesEnabled, templaterPlugin } = getTemplatePlugins(app);
+export function getTemplateWarning(app: App) {
+  const { templatesEnabled, templaterPlugin } = getTemplatePlugins(app);
 
-  const templateFiles = getTemplateChoices(app, templateFolder);
-  const vaultFolders = getFolderChoices(app);
+  return templatesEnabled || templaterPlugin
+    ? undefined
+    : t('Note: No template plugins are currently enabled.');
+}
 
-  let templateWarning = '';
-
-  if (!templatesEnabled && !templaterPlugin) {
-    templateWarning = t('Note: No template plugins are currently enabled.');
+class PathModal extends FuzzySuggestModal<string> {
+  constructor(
+    app: App,
+    private paths: string[],
+    private onChoose: (path: string) => void
+  ) {
+    super(app);
+    this.setPlaceholder(t('Search...'));
   }
 
-  return {
-    templateFiles,
-    vaultFolders,
-    templateWarning,
-  };
+  getItems() {
+    return this.paths;
+  }
+
+  getItemText(path: string) {
+    return path;
+  }
+
+  onChooseItem(path: string) {
+    this.onChoose(path);
+  }
 }
 
-interface CreateSearchSelectParams {
-  choices: IChoices.Choice[];
-  key: keyof KanbanSettings;
+interface AddPathPickerParams {
+  getPaths: (app: App) => string[];
+  key: 'new-note-folder' | 'new-note-template';
   warningText?: string;
   local: boolean;
-  placeHolderStr: string;
+  placeholder: string;
   manager: SettingsManager;
 }
 
-export function createSearchSelect({
-  choices,
+export function addPathPicker({
+  getPaths,
   key,
   warningText,
   local,
-  placeHolderStr,
+  placeholder,
   manager,
-}: CreateSearchSelectParams) {
+}: AddPathPickerParams) {
   return (setting: Setting) => {
-    setting.controlEl.createEl('select', {}, (el) => {
-      // el must be in the dom, so we setTimeout
-      el.win.setTimeout(() => {
-        let list = choices;
+    let button: ButtonComponent;
 
-        const [value, globalValue] = manager.getSetting(key, local);
+    const showValue = () => {
+      const [value, globalValue] = manager.getSetting(key, local);
+      const inherited = globalValue ? `${globalValue} (${t('default')})` : placeholder;
+      button.setButtonText((value as string) || inherited);
+    };
 
-        let didSetPlaceholder = false;
-        if (globalValue) {
-          const index = list.findIndex((f) => f.value === globalValue);
-
-          if (index > -1) {
-            didSetPlaceholder = true;
-            const choice = choices[index];
-
-            list = update(list, {
-              $splice: [[index, 1]],
-              $unshift: [
-                update(choice, {
-                  placeholder: {
-                    $set: true,
-                  },
-                  value: {
-                    $set: '',
-                  },
-                  label: {
-                    $apply: (v) => `${v} (${t('default')})`,
-                  },
-                }),
-              ],
-            });
-          }
-        }
-
-        if (!didSetPlaceholder) {
-          list = update(list, {
-            $unshift: [
-              {
-                placeholder: true,
-                value: '',
-                label: placeHolderStr,
-                selected: false,
-                disabled: false,
-              },
-            ],
-          });
-        }
-
-        const c = new Choices(el, {
-          placeholder: true,
-          position: 'bottom' as 'auto',
-          searchPlaceholderValue: t('Search...'),
-          searchEnabled: list.length > 10,
-          choices: list,
-        }).setChoiceByValue('');
-
-        if (value && typeof value === 'string' && list.findIndex((f) => f.value === value) > -1) {
-          c.setChoiceByValue(value);
-        }
-
-        const onChange = (e: CustomEvent) => {
-          const val = e.detail.value;
-
-          if (val) {
-            manager.applySettingsUpdate({
-              [key]: {
-                $set: val,
-              },
-            });
-          } else {
-            manager.applySettingsUpdate({
-              $unset: [key],
-            });
-          }
-        };
-
-        el.addEventListener('change', onChange);
-
-        manager.cleanupFns.push(() => {
-          c.destroy();
-          el.removeEventListener('change', onChange);
+    setting
+      .addButton((b) => {
+        button = b;
+        showValue();
+        b.onClick(() => {
+          new PathModal(manager.app, getPaths(manager.app), (path) => {
+            manager.applySettingsUpdate({ [key]: { $set: path } });
+            showValue();
+          }).open();
         });
+      })
+      .addExtraButton((b) => {
+        b.setIcon('lucide-rotate-ccw')
+          .setTooltip(t('Reset to default'))
+          .onClick(() => {
+            manager.applySettingsUpdate({ $unset: [key] });
+            showValue();
+          });
       });
 
-      if (warningText) {
-        setting.descEl.createDiv({}, (div) => {
-          div.createEl('strong', { text: warningText });
-        });
-      }
-    });
+    if (warningText) {
+      setting.descEl.createDiv({}, (div) => {
+        div.createEl('strong', { text: warningText });
+      });
+    }
   };
 }

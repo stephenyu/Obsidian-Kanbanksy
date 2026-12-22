@@ -1,19 +1,5 @@
 import { Path } from '../types';
 
-export function isNextSibling(source: Path, sib: Path): boolean {
-  if (source.length !== sib.length) {
-    return false;
-  }
-
-  return source.every((step, i, arr) => {
-    if (i === arr.length - 1) {
-      return step === sib[i] - 1;
-    }
-
-    return step === sib[i];
-  });
-}
-
 export function areSiblings(source: Path, sib: Path): boolean {
   if (source.length !== sib.length) {
     return false;

@@ -5,10 +5,7 @@ const en = {
   'Open as kanban board': 'Open as kanban board',
   'Create new board': 'Create new board',
   'Archive completed cards in active board': 'Archive completed cards in active board',
-  'Error: current file is not a Kanban board': 'Error: current file is not a Kanban board',
   'Convert empty note to Kanban': 'Convert empty note to Kanban',
-  'Error: cannot create Kanban, the current note is not empty':
-    'Error: cannot create Kanban, the current note is not empty',
   'New kanban board': 'New kanban board',
   'Untitled Kanban': 'Untitled Kanban',
   'Toggle between Kanban and markdown mode': 'Toggle between Kanban and markdown mode',
@@ -24,21 +21,13 @@ const en = {
   'Open as markdown': 'Open as markdown',
   'This board is not saved':
     'This board is not saved. The file has text that the board does not show, and saving would delete it:',
-  'Line': 'Line',
+  Line: 'Line',
   'Open board settings': 'Open board settings',
   'Archive completed cards': 'Archive completed cards',
-  'Something went wrong': 'Something went wrong',
-  'You may wish to open as markdown and inspect or edit the file.':
-    'You may wish to open as markdown and inspect or edit the file.',
-  'Are you sure you want to archive all completed cards on this board?':
-    'Are you sure you want to archive all completed cards on this board?',
 
   // parser.ts
   Complete: 'Complete',
   Archive: 'Archive',
-  'Invalid Kanban file: problems parsing frontmatter':
-    'Invalid Kanban file: problems parsing frontmatter',
-  "I don't know how to interpret this line:": "I don't know how to interpret this line:",
   Untitled: 'Untitled', // auto-created column
 
   // settingHelpers.ts
@@ -218,7 +207,6 @@ const en = {
 
   // components/Item/ItemForm.tsx
   'Card title...': 'Card title...',
-  'Add card': 'Add card',
   'Add a card': 'Add a card',
 
   // components/Item/ItemMenu.ts
@@ -237,19 +225,16 @@ const en = {
   'Copy link to card': 'Copy link to card',
   'Insert card before': 'Insert card before',
   'Insert card after': 'Insert card after',
-  'Add label': 'Add label',
   'Move to top': 'Move to top',
   'Move to bottom': 'Move to bottom',
   'Move to list': 'Move to list',
 
   // components/Lane/LaneForm.tsx
-  'Enter list title...': 'Enter list title...',
   'Mark cards in this list as complete': 'Mark cards in this list as complete',
   'Add list': 'Add list',
   'Add a list': 'Add a list',
 
   // components/Lane/LaneHeader.tsx
-  'Move list': 'Move list',
   Close: 'Close',
 
   // components/Lane/LaneMenu.tsx
@@ -274,8 +259,6 @@ const en = {
   'Sort by': 'Sort by',
 
   // components/helpers/renderMarkdown.ts
-  'Unable to find': 'Unable to find',
-  'Open in default app': 'Open in default app',
 
   // components/Editor/MarkdownEditor.tsx
   Submit: 'Submit',

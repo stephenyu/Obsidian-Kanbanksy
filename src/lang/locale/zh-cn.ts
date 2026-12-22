@@ -6,10 +6,7 @@ const lang: Partial<Lang> = {
   'Open as kanban board': '打开为看板',
   'Create new board': '创建新看板',
   'Archive completed cards in active board': '在当前看板中归档已完成卡片',
-  'Error: current file is not a Kanban board': '错误：当前文件不是看板文件',
   'Convert empty note to Kanban': '转换空白笔记为看板',
-  'Error: cannot create Kanban, the current note is not empty':
-    '错误：无法转换当前文件，当前笔记不是空白笔记',
   'New kanban board': '新看板',
   'Untitled Kanban': '未命名看板',
   'Toggle between Kanban and markdown mode': '在看板和 Markdown 模式之间进行切换',
@@ -18,18 +15,10 @@ const lang: Partial<Lang> = {
   'Open as markdown': '打开为 Markdown 文件',
   'Open board settings': '打开看板设置',
   'Archive completed cards': '归档已完成卡片',
-  'Something went wrong': '出了点问题',
-  'You may wish to open as markdown and inspect or edit the file.':
-    '你可能希望以 Markdown 方式打开，并检查或编辑该文件。',
-  'Are you sure you want to archive all completed cards on this board?':
-    '你确定要将这个板块上所有已完成的卡片归档吗？',
 
   // parser.ts
   Complete: '完成',
   Archive: '归档',
-  'Invalid Kanban file: problems parsing frontmatter':
-    '无效的看板文件：解析 frontmatter 时出现问题',
-  "I don't know how to interpret this line:": '我不知道如何解读这句话：',
   Untitled: '未命名', // auto-created column
 
   // settingHelpers.ts
@@ -135,7 +124,6 @@ const lang: Partial<Lang> = {
 
   // components/Item/ItemForm.tsx
   'Card title...': '卡片标题……',
-  'Add card': '添加',
   'Add a card': '添加卡片',
 
   // components/Item/ItemMenu.ts
@@ -158,13 +146,11 @@ const lang: Partial<Lang> = {
   'Move to bottom': '移至底部',
 
   // components/Lane/LaneForm.tsx
-  'Enter list title...': '输入新的列标题……',
   'Mark cards in this list as complete': '将该列设置为完成列',
   'Add list': '添加',
   'Add a list': '添加列',
 
   // components/Lane/LaneHeader.tsx
-  'Move list': '移动列',
   Close: '关闭',
 
   // components/Lane/LaneMenu.tsx
@@ -186,8 +172,6 @@ const lang: Partial<Lang> = {
   'Sort by date': '以日期排序',
 
   // components/helpers/renderMarkdown.ts
-  'Unable to find': '无法找到',
-  'Open in default app': '在默认应用中打开',
 
   // components/Editor/MarkdownEditor.tsx
   Submit: '提交',

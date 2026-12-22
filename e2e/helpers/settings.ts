@@ -79,39 +79,37 @@ export async function seedGlobal(value: Record<string, unknown>) {
   }, value);
 }
 
-/** Picks from a searchable dropdown (note template, note folder) in the open settings UI */
-export async function pickChoice(name: string, value: string) {
+const pathModal = '.modal-container .prompt';
+
+async function openPathPicker(name: string) {
   const row = setting(name);
-  await row.$('.choices').waitForExist();
+  await row.waitForExist();
   await row.scrollIntoView({ block: 'center' });
-  await row.$('.choices').click();
-  const item = row.$(`.choices__list--dropdown .choices__item[data-value="${value}"]`);
-  await item.waitForDisplayed();
-  await item.click();
+  await row.$('button').click();
+  await browser.$(`${pathModal} .suggestion-item:first-child`).waitForDisplayed();
+}
+
+/** Picks a path (note template, note folder) in the open settings UI */
+export async function pickPath(name: string, value: string) {
+  await openPathPicker(name);
+  await browser.$(`${pathModal} input`).setValue(value);
+  await browser
+    .$(`//div[contains(@class, "suggestion-item")][normalize-space()="${value}"]`)
+    .click();
+  await browser.$(pathModal).waitForExist({ reverse: true });
   await browser.pause(1200);
 }
 
-/** The values a searchable dropdown offers, without the empty placeholder */
-export async function choiceValues(name: string): Promise<string[]> {
-  const row = setting(name);
-  await row.$('.choices').waitForExist();
-  await row.scrollIntoView({ block: 'center' });
-  await row.$('.choices').click();
-  const values = await browser.execute(
-    (el) =>
-      Array.from(
-        (el as unknown as HTMLElement).querySelectorAll<HTMLElement>(
-          '.choices__list--dropdown .choices__item--choice'
-        ),
-        (item) => item.dataset.value ?? ''
-      ),
-    await row
-  );
-  await row.$('.choices').click();
-  return values.filter(Boolean).sort();
+/** The paths a picker offers */
+export async function offeredPaths(name: string): Promise<string[]> {
+  await openPathPicker(name);
+  const paths = await browser.$$(`${pathModal} .suggestion-item`).map((item) => item.getText());
+  await browser.keys('Escape');
+  await browser.$(pathModal).waitForExist({ reverse: true });
+  return paths.sort();
 }
 
-/** The rotate icon beside a toggle or dropdown */
+/** The rotate icon beside a toggle, dropdown or path */
 export async function resetSetting(name: string) {
   const row = setting(name);
   await row.scrollIntoView({ block: 'center' });
